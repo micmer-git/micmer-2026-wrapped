@@ -1,0 +1,48 @@
+# Year in motion: build pipeline
+
+A mobile recap page (full-screen cards), a medal engraved with every GPS track of the year, and five 9:16 Story MP4s.
+Data and rendering are separate:
+
+| Stage | Script | Output |
+|---|---|---|
+| Data | `build_data.py` | `site/data.json` (privacy-trimmed, normalised tracks + all stats) |
+| Medal | `medal.py` | `site/medal.png` (2048 px, transparent), `site/medal-share.jpg` (1080x1920), `site/medal-web.png` |
+| Stories | `render_stories.js` | `site/story-1.mp4` ... `site/story-5.mp4` |
+| All | `build.py` | runs the stages above, copies highlight photos, zips the stories |
+
+## Run it
+
+```bash
+# from already processed tracks (Michele's 2026 data)
+python3 pipeline/build.py --config pipeline/config.micmer.json --processed data/processed_tracks.json
+
+# from an Intervals.icu activities list saved as JSON
+python3 pipeline/build.py --config pipeline/config.other.json --activities activities.json --photos ./photos-src
+
+# straight from Intervals.icu (the key is read from the environment only, never written)
+INTERVALS_API_KEY=... python3 pipeline/build.py --config pipeline/config.other.json --athlete i12345 --photos ./photos-src
+```
+
+Options: `--site DIR` (output folder, default `site/`), `--skip-stories`, `--stories 3 5` (render only some stories).
+
+Needs Python 3 with Pillow, Node 20+, Google Chrome and ffmpeg.
+
+## Another person
+
+1. Copy `config.micmer.json` to `config.<name>.json` and edit:
+   - `name`, `handle`, `year`, `pill`
+   - `privacyTrimMeters` (500 m by default: start and end of every track are cut)
+   - `exclude.activityIdPrefixes` and `exclude.photoIdPrefixes`
+   - `highlights`: the days that slow down, each with `date`, `type`, `title`, `place` and `photo` (path inside the site) or `photoFile` (a file in `--photos`, resized automatically)
+   - `moments`: optional marathons and big rides for the "Top moments" screen; `time` can hold an official finish time. If omitted, marathons and the longest rides are picked from the data.
+   - `medal.metal`: `gold` or `silver`
+2. Run `build.py` with that config.
+3. Publish the `site/` folder (static files only).
+
+## Rules kept by the pipeline
+
+- Every number on the page, the medal and the stories comes from `data.json`, which is computed from the activities.
+- Tracks are trimmed by `privacyTrimMeters` at both ends before they are stored or drawn.
+- Excluded activity and photo ids never enter the output.
+- The medal is deterministic: the same `data.json` gives the same PNG, byte for byte.
+- No API key or secret is written to any file.

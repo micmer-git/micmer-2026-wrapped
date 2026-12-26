@@ -1,722 +1,378 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#050b18" />
-<title>micmer — 2026 Wrapped</title>
-<meta name="description" content="Michele Merelli (micmer), 2026 Wrapped: every GPS track of the year drawn in order, slowing down on 20 key days." />
-<link rel="preload" href="fonts/Anton-Regular.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="preload" href="fonts/Roboto-Variable.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="preload" href="fonts/DMMono-Light.woff2" as="font" type="font/woff2" crossorigin />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fdb999">
+<title>micmer · 2026 wrapped</title>
+<meta name="description" content="Michele Merelli's 2026 in motion: 14,892 km, 385 GPS tracks and a medal engraved with every one of them.">
+<link rel="preload" href="fonts/Barlow-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Barlow-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-  @font-face { font-family: "Anton"; src: url("fonts/Anton-Regular.woff2") format("woff2"); font-weight: 400; font-display: block; }
-  @font-face { font-family: "Roboto"; src: url("fonts/Roboto-Variable.woff2") format("woff2"); font-weight: 100 900; font-stretch: 75% 100%; font-display: block; }
-  @font-face { font-family: "DM Mono"; src: url("fonts/DMMono-Light.woff2") format("woff2"); font-weight: 300; font-display: block; }
-  @font-face { font-family: "DM Mono"; src: url("fonts/DMMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: Barlow; src: url(fonts/Barlow-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: Barlow; src: url(fonts/Barlow-Medium.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: Barlow; src: url(fonts/Barlow-SemiBold.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: Barlow; src: url(fonts/Barlow-Bold.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: Barlow; src: url(fonts/Barlow-ExtraBold.woff2) format("woff2"); font-weight: 800; font-display: swap; }
+@font-face { font-family: Barlow; src: url(fonts/Barlow-Black.woff2) format("woff2"); font-weight: 900; font-display: swap; }
 
-  :root {
-    --bg: #050b18;
-    --white: #f4f8ff;
-    --ice: #dbeafe;
-    --sky: #7dd3fc;
-    --blue: #3b82f6;
-    --muted: #8fa6c6;
-    --hair: rgba(147, 197, 253, 0.18);
-    --display: "Anton", "Roboto", Impact, sans-serif;
-    --text: "Roboto", -apple-system, BlinkMacSystemFont, sans-serif;
-    --mono: "DM Mono", ui-monospace, Menlo, monospace;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  html, body { width: 100%; height: 100%; background: var(--bg); color: var(--white); font-family: var(--text); overflow: hidden; -webkit-font-smoothing: antialiased; }
-  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-  a { color: inherit; }
+:root {
+  --peach: #fdb999;
+  --orange: #fc5200;
+  --lilac: #e8cef9;
+  --yellow: #ffd233;
+  --mint: #e2f5d3;
+  --sky: #cfe6f7;
+  --ink: #0b0b0b;
+  --muted: #4a4a4a;
+  --card-r: 28px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; background: var(--peach); color: var(--ink); font-family: Barlow, "Helvetica Neue", Arial, sans-serif; }
+body { overflow: hidden; }
+button { font: inherit; color: inherit; }
 
-  .app {
-    position: relative;
-    width: 100%;
-    height: 100dvh;
-    max-width: 520px;
-    margin: 0 auto;
-    overflow: hidden;
-    background: radial-gradient(ellipse 90% 60% at 50% 40%, #0b1d40 0%, var(--bg) 72%);
-    user-select: none;
-  }
-  .photos, .photo { position: absolute; inset: 0; }
-  .photos { z-index: 1; pointer-events: none; }
-  .photo { opacity: 0; overflow: hidden; will-change: opacity; }
-  .photo img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; filter: saturate(0.92) contrast(1.02); }
-  .photo::after {
-    content: "";
-    position: absolute; inset: 0;
-    background:
-      linear-gradient(180deg, rgba(5,11,24,0.78) 0%, rgba(5,11,24,0.28) 26%, rgba(5,11,24,0.22) 48%, rgba(5,11,24,0.82) 78%, rgba(5,11,24,0.96) 100%),
-      rgba(8, 22, 52, 0.22);
-  }
-  canvas#stage { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; display: block; pointer-events: none; }
+.deck { position: fixed; inset: 0; overflow-y: auto; overflow-x: hidden; scroll-snap-type: y mandatory; scroll-behavior: smooth; scrollbar-width: none; }
+.deck::-webkit-scrollbar { display: none; }
+.screen { position: relative; height: 100vh; height: 100dvh; scroll-snap-align: start; scroll-snap-stop: always; display: flex; align-items: stretch; justify-content: center; padding: calc(env(safe-area-inset-top, 0px) + 10px) 10px calc(env(safe-area-inset-bottom, 0px) + 10px); }
+.card { position: relative; width: 100%; max-width: 440px; border-radius: var(--card-r); overflow: hidden; background: var(--orange); isolation: isolate; }
+.card.lilac { background: var(--lilac); }
+.card.yellow { background: var(--yellow); }
+.card.mint { background: var(--mint); }
+.card.sky { background: var(--sky); }
+.card.orange { background: var(--orange); color: #fff; }
 
-  .layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; will-change: opacity; }
-  .mono { font-family: var(--mono); font-weight: 300; letter-spacing: 0.16em; text-transform: uppercase; }
-  .display { font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: 0.005em; line-height: 0.86; }
+/* story progress bars */
+.bars { position: absolute; z-index: 20; top: 12px; left: 16px; right: 16px; display: flex; gap: 5px; pointer-events: none; }
+.bars i { flex: 1; height: 3px; border-radius: 3px; background: rgba(0,0,0,.18); overflow: hidden; position: relative; }
+.bars i b { position: absolute; inset: 0; width: 0; background: var(--ink); border-radius: 3px; }
+.orange .bars i, .onphoto .bars i { background: rgba(255,255,255,.35); }
+.orange .bars i b, .onphoto .bars i b { background: #fff; }
 
-  /* top line */
-  .top { position: absolute; z-index: 6; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: baseline;
-         padding: calc(env(safe-area-inset-top, 0px) + 20px) 24px 0; font-size: 11px; color: var(--sky); pointer-events: none; }
-  .top .r { color: var(--ice); }
+.pill { display: inline-flex; align-items: center; height: 26px; padding: 0 12px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 700; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.pill.light { background: #fff; color: var(--ink); }
+.pill.orange { background: var(--orange); color: #fff; }
+.foot { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-weight: 700; font-size: 12px; letter-spacing: .04em; opacity: .85; z-index: 5; }
+.tag { position: absolute; top: 28px; right: 16px; z-index: 6; }
 
-  /* intro */
-  .intro { display: flex; flex-direction: column; justify-content: flex-end; padding: 0 24px calc(env(safe-area-inset-bottom, 0px) + 118px); }
-  .intro .kicker { font-size: 12px; color: var(--sky); margin-bottom: 10px; }
-  .intro .year { font-size: clamp(128px, 40vw, 196px); color: var(--white); }
-  .intro .sub { margin-top: 14px; font-size: clamp(22px, 6.4vw, 30px); color: var(--ice); }
-  .intro .meta { margin-top: 16px; font-size: 12px; color: var(--muted); line-height: 1.7; }
+/* reveal animations */
+.rv { opacity: 0; transform: translateY(22px); transition: opacity .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0s); }
+.in .rv, .rv.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .rv { transition: none; opacity: 1; transform: none; } .deck { scroll-behavior: auto; } }
 
-  /* day date (ordinary days) */
-  .day { display: flex; flex-direction: column; justify-content: flex-end; padding: 0 24px calc(env(safe-area-inset-bottom, 0px) + 112px); }
-  .day .d { font-size: clamp(64px, 20vw, 92px); color: rgba(244, 248, 255, 0.94); }
-  .day .s { margin-top: 10px; font-size: 11px; color: var(--sky); }
+/* ---------- intro ---------- */
+.intro .card { background: var(--lilac); }
+.intro .inner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px 26px 60px; }
+.intro .hello { font-weight: 600; font-size: 30px; line-height: 1.15; letter-spacing: -.01em; }
+.intro .hello b { font-weight: 800; }
+.intro .year { font-weight: 900; font-size: min(40vw, 168px); letter-spacing: -.04em; line-height: .86; letter-spacing: -.035em; margin-top: 18px; color: var(--orange); }
+.intro .sub { font-weight: 600; font-size: 20px; margin-top: 18px; max-width: 300px; }
+.intro .meta { margin-top: 26px; }
+.intro .hint { position: absolute; bottom: 44px; left: 0; right: 0; text-align: center; font-weight: 700; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
+.intro .hint span { display: inline-block; animation: bob 2.2s ease-in-out infinite; }
+@keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
 
-  /* highlight */
-  .hl { display: flex; flex-direction: column; justify-content: space-between;
-        padding: calc(env(safe-area-inset-top, 0px) + 58px) 24px calc(env(safe-area-inset-bottom, 0px) + 112px); }
-  .hl .date { font-size: clamp(92px, 28vw, 128px); color: var(--white); text-shadow: 0 2px 30px rgba(5,11,24,0.45); }
-  .hl .idx { margin-top: 12px; font-size: 11px; color: var(--sky); }
-  .hl .bottom { }
-  .hl .title { font-family: var(--text); font-weight: 600; font-stretch: 92%; font-size: clamp(30px, 8.6vw, 40px); line-height: 1.02; letter-spacing: -0.02em; color: var(--white); text-wrap: balance; }
-  .hl .stats { margin-top: 14px; font-size: 12.5px; color: var(--ice); line-height: 1.6; letter-spacing: 0.08em; }
-  .hl .stats b { font-weight: 400; color: var(--white); }
+.pattern { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .55; }
 
-  /* bottom hud */
-  .hud { position: absolute; z-index: 7; left: 0; right: 0; bottom: 0; padding: 0 24px calc(env(safe-area-inset-bottom, 0px) + 14px); }
-  .totals { display: flex; gap: 22px; align-items: baseline; font-family: var(--mono); font-weight: 300; font-size: 12px; color: var(--muted); letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
-  .totals b { font-weight: 400; color: var(--white); font-size: 14px; }
-  .rail { position: relative; height: 18px; margin-top: 6px; cursor: pointer; touch-action: none; }
-  .rail::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 1px; background: rgba(147,197,253,0.22); }
-  .rail .fill { position: absolute; left: 0; top: 8px; height: 1px; width: 0; background: var(--sky); }
-  .rail .tick { position: absolute; top: 5px; width: 1px; height: 7px; background: rgba(125,211,252,0.55); transform: translateX(-50%); }
-  .rail .tick.on { background: var(--white); }
-  .ctrls { display: flex; justify-content: space-between; align-items: center; margin-top: 2px; }
-  .ctrls .grp { display: flex; gap: 18px; }
-  .ctrls button, .ctrls a.lnk { font-family: var(--mono); font-weight: 400; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); padding: 8px 0; text-decoration: none; }
-  .ctrls button:hover, .ctrls a.lnk:hover { color: var(--white); }
-  .ctrls .dl { color: var(--sky); }
+/* ---------- totals ---------- */
+.totals .inner { position: absolute; inset: 0; padding: 64px 20px 50px; display: flex; flex-direction: column; }
+.lead { font-weight: 700; font-size: 24px; line-height: 1.15; letter-spacing: -.01em; margin: 0 4px 16px; }
+.hero { text-align: center; margin: 4px 0 18px; }
+.hero .n { font-weight: 900; font-size: min(30vw, 124px); line-height: .9; letter-spacing: -.03em; }
+.hero .u { font-weight: 700; font-size: 18px; letter-spacing: .14em; text-transform: uppercase; margin-top: 6px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tile { position: relative; background: #fff; color: var(--ink); border-radius: 18px; padding: 30px 14px 14px; min-height: 104px; }
+.tile .pill { position: absolute; top: -11px; left: 12px; height: 23px; font-size: 11px; }
+.tile .v { font-weight: 800; font-size: 40px; line-height: 1; letter-spacing: -.02em; }
+.tile .v small { font-size: 18px; font-weight: 700; margin-left: 3px; }
+.tile .s { font-weight: 600; font-size: 14px; color: var(--muted); margin-top: 4px; }
+.wide { grid-column: 1 / -1; }
 
-  .paused { font-family: var(--mono); letter-spacing: 0.16em; text-transform: uppercase; position: static; font-size: 11px; color: var(--sky); opacity: 0; transition: opacity .6s ease; pointer-events: none; }
-  .paused.show { opacity: 1; }
+/* ---------- sports ---------- */
+.sports .inner { position: absolute; inset: 0; padding: 64px 20px 50px; display: flex; flex-direction: column; }
+.panel { background: #fff; color: var(--ink); border-radius: 20px; padding: 30px 16px 14px; position: relative; }
+.panel > .pill { position: absolute; top: -12px; left: 14px; }
+.srow { display: grid; grid-template-columns: 112px 1fr 70px; align-items: center; gap: 10px; padding: 9px 0; }
+.srow .nm { font-weight: 700; font-size: 16px; line-height: 1.05; }
+.srow .nm em { display: block; white-space: nowrap; font-style: normal; font-weight: 600; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.srow .bar { height: 18px; border-radius: 999px; background: #f1f1f1; overflow: hidden; }
+.srow .bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--orange); transition: width 1.4s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0s); }
+.in .srow .bar i { width: var(--w); }
+.srow .km { text-align: right; font-weight: 800; font-size: 17px; }
+.srow .km small { font-weight: 700; font-size: 11px; margin-left: 2px; }
+.months { margin-top: 26px; }
+.mchart { display: flex; align-items: flex-end; gap: 6px; height: 120px; padding: 0 2px; }
+.mchart .m { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+.mchart .m i { display: block; width: 100%; border-radius: 999px; background: var(--orange); height: 0; transition: height 1.2s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0s); min-height: 4px; }
+.in .mchart .m i { height: var(--h); }
+.mchart .m.top i { background: var(--ink); }
+.mlabels { display: flex; gap: 6px; padding: 6px 2px 0; }
+.mlabels span { flex: 1; text-align: center; font-weight: 700; font-size: 10px; color: var(--muted); text-transform: uppercase; }
+.mnote { font-weight: 600; font-size: 14px; margin: 10px 2px 0; }
 
-  /* summary */
-  .summary { position: absolute; inset: 0; z-index: 9; opacity: 0; pointer-events: none; overflow-y: auto;
-             padding: calc(env(safe-area-inset-top, 0px) + 58px) 24px calc(env(safe-area-inset-bottom, 0px) + 24px);
-             display: flex; flex-direction: column; justify-content: space-between;
-             background: linear-gradient(180deg, rgba(5,11,24,0.55) 0%, rgba(5,11,24,0.86) 45%, rgba(5,11,24,0.94) 100%); }
-  .summary.show { pointer-events: auto; }
-  .summary .kicker { font-size: 11px; color: var(--sky); }
-  .summary .big { margin-top: 10px; font-size: clamp(104px, 31vw, 150px); color: var(--white); }
-  .summary .big small { font-family: var(--mono); font-weight: 300; font-size: 16px; letter-spacing: 0.16em; margin-left: 10px; color: var(--sky); vertical-align: baseline; }
-  .summary .line { margin-top: 14px; font-size: 11px; letter-spacing: 0.1em; color: var(--ice); line-height: 1.8; }
-  .sports { margin-top: 26px; }
-  .sport { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--hair); }
-  .sport:last-child { border-bottom: 1px solid var(--hair); }
-  .sport .n { font-family: var(--text); font-weight: 500; font-size: 16px; color: var(--white); }
-  .sport .n em { font-style: normal; font-family: var(--mono); font-weight: 300; font-size: 11px; color: var(--muted); margin-left: 8px; letter-spacing: 0.08em; }
-  .sport .v { font-family: var(--mono); font-weight: 300; font-size: 13px; color: var(--ice); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
-  .sport .v b { font-weight: 400; color: var(--white); }
-  .top { transition: opacity 1.2s ease; }
-  .note { margin-top: 16px; font-size: 10.5px; color: var(--muted); line-height: 1.7; letter-spacing: 0.06em; }
-  .actions { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
-  .actions a.story { font-family: var(--mono); font-weight: 400; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: #050b18; background: var(--sky); padding: 13px 20px; border-radius: 999px; text-decoration: none; }
-  .actions button { font-family: var(--mono); font-weight: 400; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ice); padding: 12px 0; }
-  .actions .hint { flex-basis: 100%; font-size: 10.5px; color: var(--muted); letter-spacing: 0.06em; }
+/* ---------- journey ---------- */
+.journey .card { background: var(--orange); }
+.journey canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; }
+.journey .photos { position: absolute; inset: 0; z-index: 1; }
+.journey .photo { position: absolute; inset: 0; opacity: 0; }
+.journey .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.journey .photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,0) 45%, rgba(0,0,0,.55) 78%, rgba(0,0,0,.78) 100%); }
+.journey .jtop { position: absolute; z-index: 6; top: 28px; left: 16px; right: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.journey .count { font-weight: 700; font-size: 13px; letter-spacing: .06em; color: #fff; text-transform: uppercase; background: rgba(0,0,0,.45); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+.journey .day { position: absolute; z-index: 5; left: 20px; right: 20px; bottom: 64px; color: #fff; }
+.journey .day .d { font-weight: 900; font-size: 76px; line-height: .9; letter-spacing: -.03em; }
+.journey .day .s { font-weight: 700; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; margin-top: 8px; opacity: .92; }
+.journey .hl { position: absolute; z-index: 5; left: 16px; right: 16px; bottom: 58px; color: #fff; }
+.journey .hl .idx { display: inline-flex; }
+.journey .hl .title { font-weight: 800; font-size: 38px; line-height: 1; letter-spacing: -.02em; margin-top: 10px; }
+.journey .hl .place { font-weight: 600; font-size: 17px; margin-top: 6px; }
+.journey .hl .stats { display: flex; flex-wrap: nowrap; gap: 6px; margin-top: 12px; }
+.journey .hl .stats span { background: #fff; color: var(--ink); border-radius: 999px; padding: 5px 10px; font-weight: 700; font-size: 13.5px; white-space: nowrap; }
+.journey .hl.nophoto { color: #fff; }
+.journey .jprog { position: absolute; z-index: 6; left: 16px; right: 16px; bottom: 40px; height: 3px; border-radius: 3px; background: rgba(255,255,255,.3); }
+.journey .jprog i { display: block; height: 100%; width: 0; background: #fff; border-radius: 3px; }
+.journey .paused { position: absolute; z-index: 7; top: 118px; left: 0; right: 0; text-align: center; opacity: 0; transition: opacity .3s; pointer-events: none; }
+.journey .paused.show { opacity: 1; }
+.journey .jctl { position: absolute; z-index: 7; right: 16px; top: 64px; display: flex; gap: 6px; }
+.journey .jctl button { border: 0; background: rgba(0,0,0,.55); color: #fff; border-radius: 999px; height: 32px; padding: 0 12px; font-weight: 700; font-size: 13px; }
+.journey .jhead { position: absolute; z-index: 5; left: 20px; right: 20px; top: 70px; color: #fff; }
+.journey .jhead .t { font-weight: 800; font-size: 34px; line-height: 1; letter-spacing: -.02em; }
+.journey .jhead .s { font-weight: 600; font-size: 16px; margin-top: 8px; opacity: .92; }
 
-  /* story (9:16 render) */
-  body.story .app { max-width: none; width: 100vw; height: 100vh; }
-  body.story .hud, body.story .paused { display: none; }
-  body.story .top { padding: 96px 84px 0; font-size: 26px; }
-  body.story .intro { padding: 0 84px 250px; }
-  body.story .intro .kicker { font-size: 28px; margin-bottom: 26px; }
-  body.story .intro .year { font-size: 470px; }
-  body.story .intro .sub { font-size: 76px; margin-top: 34px; }
-  body.story .intro .meta { font-size: 28px; margin-top: 36px; }
-  body.story .day { padding: 0 84px 230px; }
-  body.story .day .d { font-size: 210px; }
-  body.story .day .s { font-size: 26px; margin-top: 24px; }
-  body.story .hl { padding: 190px 84px 250px; }
-  body.story .hl .date { font-size: 300px; }
-  body.story .hl .idx { font-size: 26px; margin-top: 30px; }
-  body.story .hl .title { font-size: 92px; }
-  body.story .hl .stats { font-size: 30px; margin-top: 32px; }
-  body.story .storytotals { position: absolute; z-index: 6; left: 84px; right: 84px; bottom: 150px; display: flex; gap: 54px; font-family: var(--mono); font-weight: 300; font-size: 28px; color: var(--muted); letter-spacing: 0.06em; }
-  body.story .storytotals b { font-weight: 400; color: var(--white); font-size: 32px; }
-  body.story .summary { padding: 190px 84px 170px; }
-  body.story .summary .kicker { font-size: 26px; }
-  body.story .summary .big { font-size: 330px; margin-top: 26px; }
-  body.story .summary .big small { font-size: 38px; margin-left: 24px; }
-  body.story .summary .line { font-size: 29px; margin-top: 34px; }
-  body.story .sports { margin-top: 64px; }
-  body.story .sport { padding: 24px 0; }
-  body.story .sport .n { font-size: 42px; }
-  body.story .sport .n em { font-size: 26px; margin-left: 18px; }
-  body.story .sport .v { font-size: 32px; }
-  body.story .note { font-size: 24px; margin-top: 40px; }
-  body.story .actions { display: none; }
-  .storytotals { display: none; }
-  body.story .storytotals { display: flex; }
+/* ---------- moments ---------- */
+.moments .inner { position: absolute; inset: 0; padding: 64px 20px 50px; display: flex; flex-direction: column; }
+.mlist { display: flex; flex-direction: column; gap: 10px; }
+.mrow { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 18px; padding: 10px 14px 10px 10px; color: var(--ink); }
+.mrow .th { width: 58px; height: 58px; border-radius: 14px; object-fit: cover; flex: none; background: var(--peach); }
+.mrow .badge { width: 58px; height: 58px; border-radius: 14px; flex: none; background: var(--orange); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 20px; }
+.mrow .tx { flex: 1; min-width: 0; }
+.mrow .tx .l { font-weight: 800; font-size: 18px; line-height: 1.05; }
+.mrow .tx .s { font-weight: 600; font-size: 13px; color: var(--muted); margin-top: 3px; }
+.mrow .big { text-align: right; font-weight: 900; font-size: 26px; letter-spacing: -.02em; white-space: nowrap; }
+.mrow .big small { display: block; font-weight: 700; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.msec { font-weight: 700; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; margin: 14px 4px 8px; }
+
+/* ---------- medal finale ---------- */
+.finale .card { overflow-y: auto; scrollbar-width: none; }
+.finale .card::-webkit-scrollbar { display: none; }
+.finale .inner { position: relative; padding: 60px 18px 26px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.finale .medalwrap { position: relative; width: min(78vw, 330px); margin-top: 6px; }
+.finale .medalwrap img { width: 100%; display: block; filter: drop-shadow(0 18px 26px rgba(70,15,0,.35)); }
+.finale h2 { font-weight: 800; font-size: 32px; line-height: 1.02; letter-spacing: -.02em; margin: 14px 0 4px; }
+.finale .msub { font-weight: 600; font-size: 15px; opacity: .92; margin: 0 0 26px; }
+.finale .tiles { width: 100%; }
+.finale .tile { text-align: left; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; width: 100%; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 999px; height: 44px; padding: 0 18px; font-weight: 700; font-size: 15px; text-decoration: none; cursor: pointer; background: #fff; color: var(--ink); }
+.btn.dark { background: var(--ink); color: #fff; }
+.btn.ghost { background: transparent; color: #fff; box-shadow: inset 0 0 0 2px rgba(255,255,255,.7); }
+.dl { width: 100%; margin-top: 26px; text-align: left; }
+.dl h3 { font-weight: 800; font-size: 24px; margin: 0 0 4px; letter-spacing: -.01em; }
+.dl p { margin: 0 0 12px; font-weight: 600; font-size: 14px; opacity: .9; }
+.slist { display: flex; flex-direction: column; gap: 8px; }
+.sitem { display: flex; align-items: center; gap: 12px; background: #fff; color: var(--ink); border-radius: 16px; padding: 10px 12px; text-decoration: none; }
+.sitem .no { width: 36px; height: 36px; border-radius: 10px; background: var(--orange); color: #fff; font-weight: 900; font-size: 18px; display: flex; align-items: center; justify-content: center; flex: none; }
+.sitem .tt { flex: 1; font-weight: 700; font-size: 16px; }
+.sitem .tt small { display: block; font-weight: 600; font-size: 12px; color: var(--muted); }
+.sitem .go { font-weight: 800; font-size: 18px; }
+.finale .foot { position: static; margin-top: 22px; }
+.sharemsg { font-weight: 600; font-size: 13px; margin-top: 8px; min-height: 16px; }
+
+/* nav zones */
+.zone { position: absolute; top: 0; bottom: 0; width: 26%; z-index: 15; }
+.zone.l { left: 0; } .zone.r { right: 0; }
+
+/* ================= STORY MODE (1080x1920) ================= */
+body.story .deck { overflow: hidden; }
+body.story .screen { display: none; padding: 0; height: 100vh; }
+body.story .screen.active { display: flex; }
+body.story .card { max-width: none; border-radius: 0; }
+body.story .zone, body.story .jctl, body.story .paused { display: none !important; }
+body.story .bars { top: 70px; left: 64px; right: 64px; gap: 12px; }
+body.story .bars i { height: 8px; }
+body.story .pill { height: 64px; padding: 0 30px; font-size: 30px; }
+body.story .tag { top: 120px; right: 64px; }
+body.story .foot { bottom: 96px; font-size: 30px; }
+body.story .rv { transition: none; }
+
+body.story .intro .inner { padding: 200px 80px 260px; }
+body.story .intro .hello { font-size: 84px; }
+body.story .intro .year { font-size: 440px; margin-top: 40px; }
+body.story .intro .sub { font-size: 56px; margin-top: 50px; max-width: 820px; }
+body.story .intro .meta { margin-top: 70px; }
+body.story .intro .hint { display: none; }
+
+body.story .totals .inner, body.story .sports .inner, body.story .moments .inner { padding: 210px 64px 190px; }
+body.story .lead { font-size: 70px; margin: 0 8px 50px; }
+body.story .hero { margin: 10px 0 60px; }
+body.story .hero .n { font-size: 330px; }
+body.story .hero .u { font-size: 46px; margin-top: 18px; }
+body.story .tiles { gap: 34px 28px; }
+body.story .tile { border-radius: 44px; padding: 80px 40px 40px; min-height: 270px; }
+body.story .tile .pill { top: -30px; left: 34px; height: 60px; font-size: 28px; }
+body.story .tile .v { font-size: 112px; }
+body.story .tile .v small { font-size: 46px; }
+body.story .tile .s { font-size: 36px; margin-top: 12px; }
+
+body.story .panel { border-radius: 48px; padding: 80px 44px 36px; }
+body.story .panel > .pill { top: -32px; left: 40px; }
+body.story .srow { grid-template-columns: 290px 1fr 190px; gap: 26px; padding: 18px 0; }
+body.story .srow .nm { font-size: 44px; }
+body.story .srow .nm em { font-size: 32px; margin-top: 6px; }
+body.story .srow .bar { height: 46px; }
+body.story .srow .km { font-size: 48px; }
+body.story .srow .km small { font-size: 28px; }
+body.story .months { margin-top: 60px; }
+body.story .mchart { height: 190px; gap: 16px; }
+body.story .mlabels { gap: 16px; padding-top: 16px; }
+body.story .mlabels span { font-size: 26px; }
+body.story .mnote { font-size: 38px; margin-top: 18px; }
+body.story .sports .panel.months { padding-bottom: 110px; }
+
+body.story .journey .jtop { top: 120px; left: 64px; right: 64px; }
+body.story .journey .count { font-size: 32px; padding: 10px 24px; }
+body.story .journey .day { left: 72px; right: 72px; bottom: 230px; }
+body.story .journey .day .d { font-size: 210px; }
+body.story .journey .day .s { font-size: 40px; margin-top: 22px; }
+body.story .journey .hl { left: 64px; right: 64px; bottom: 220px; }
+body.story .journey .hl .title { font-size: 104px; margin-top: 28px; }
+body.story .journey .hl .place { font-size: 46px; margin-top: 16px; }
+body.story .journey .hl .stats { gap: 16px; margin-top: 32px; }
+body.story .journey .hl .stats span { padding: 14px 30px; font-size: 38px; }
+body.story .journey .jprog { left: 64px; right: 64px; bottom: 170px; height: 8px; }
+body.story .journey .jhead { left: 72px; right: 72px; top: 230px; }
+body.story .journey .jhead .t { font-size: 96px; }
+body.story .journey .jhead .s { font-size: 42px; margin-top: 20px; }
+
+body.story .mlist { gap: 22px; }
+body.story .mrow { gap: 32px; border-radius: 44px; padding: 26px 40px 26px 26px; }
+body.story .mrow .th, body.story .mrow .badge { width: 128px; height: 128px; border-radius: 30px; }
+body.story .mrow .badge { font-size: 54px; }
+body.story .mrow .tx .l { font-size: 50px; }
+body.story .mrow .tx .s { font-size: 34px; margin-top: 8px; }
+body.story .mrow .big { font-size: 76px; }
+body.story .mrow .big small { font-size: 28px; }
+body.story .msec { font-size: 34px; margin: 30px 8px 18px; }
+
+body.story .finale .card { overflow: hidden; }
+body.story .finale .inner { padding: 200px 64px 180px; height: 100%; }
+body.story .finale .medalwrap { width: 800px; margin-top: 10px; }
+body.story .finale h2 { font-size: 92px; margin: 50px 0 12px; }
+body.story .finale .msub { font-size: 40px; margin-bottom: 50px; }
+body.story .finale .dl, body.story .finale .btns, body.story .finale .sharemsg { display: none; }
 </style>
 </head>
 <body>
-<main class="app" id="app">
-  <div class="photos" id="photos"></div>
-  <canvas id="stage" aria-label="GPS tracks of 2026 drawn one after another"></canvas>
+<div class="deck" id="deck">
 
-  <div class="top mono"><span>micmer · 2026 wrapped</span><span class="r" id="topRight"></span></div>
-
-  <section class="layer intro" id="intro">
-    <div>
-      <div class="kicker mono">A year in motion</div>
-      <div class="year display">2026</div>
-      <div class="sub display">Every track, in order</div>
-      <div class="meta mono" id="introMeta"></div>
-    </div>
-  </section>
-
-  <section class="layer day" id="day">
-    <div>
-      <div class="d display" id="dayDate"></div>
-      <div class="s mono" id="daySport"></div>
-    </div>
-  </section>
-
-  <section class="layer hl" id="hl">
-    <div>
-      <div class="date display" id="hlDate"></div>
-      <div class="idx mono" id="hlIdx"></div>
-    </div>
-    <div class="bottom">
-      <div class="title" id="hlTitle"></div>
-      <div class="stats mono" id="hlStats"></div>
-    </div>
-  </section>
-
-  <div class="storytotals" id="storyTotals"></div>
-
-  <footer class="hud" id="hud">
-    <div class="totals" id="totals"></div>
-    <div class="rail" id="rail" title="Move through the year"><div class="fill" id="railFill"></div></div>
-    <div class="ctrls">
-      <div class="grp">
-        <button type="button" id="btnPrev" aria-label="Previous highlight">← Prev</button>
-        <button type="button" id="btnNext" aria-label="Next highlight">Next →</button>
+  <section class="screen intro" data-screen="0" aria-label="Intro">
+    <div class="card lilac">
+      <div class="bars"></div>
+      <div class="inner">
+        <div class="pill rv" id="introPill">Year in motion 2026</div>
+        <div class="hello rv" style="--d:.15s" id="introHello"></div>
+        <div class="year rv" style="--d:.3s" id="introYear">2026</div>
+        <div class="sub rv" style="--d:.45s">Every track of the year, drawn one day at a time.</div>
+        <div class="meta rv" style="--d:.6s"><span class="pill light" id="introMeta"></span></div>
       </div>
-      <span class="paused mono" id="paused">Paused</span>
-      <div class="grp">
-        <a class="lnk dl" id="btnDl" href="micmer-2026-wrapped-story.mp4" download="micmer-2026-wrapped-story.mp4">↓ Story</a>
-        <button type="button" id="btnReplay">Replay</button>
-      </div>
-    </div>
-  </footer>
-
-  <section class="summary" id="summary" aria-label="2026 summary">
-    <div>
-      <div class="kicker mono">micmer · 2026 wrapped</div>
-      <div class="big display" id="sumKm"></div>
-      <div class="line mono" id="sumLine"></div>
-      <div class="sports" id="sports"></div>
-      <div class="note mono">Jan 1 – Dec 25, 2026 · Intervals.icu &amp; Strava · first and last 500 m of every track trimmed</div>
-    </div>
-    <div class="actions">
-      <a class="story" href="micmer-2026-wrapped-story.mp4" download="micmer-2026-wrapped-story.mp4">↓ Download Story</a>
-      <button type="button" id="btnSumReplay">Replay</button>
-      <div class="hint mono" id="storyHint">9:16 video for Instagram Stories</div>
+      <div class="hint"><span>Scroll or tap to start ↓</span></div>
+      <div class="foot" id="foot0"></div>
+      <div class="zone l" data-go="-1"></div><div class="zone r" data-go="1"></div>
     </div>
   </section>
-</main>
 
-<script>
-(() => {
-  const N = 96;
-  const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-  const SPORT = { Ride: "Ride", Run: "Run", VirtualRide: "Virtual ride", BackcountrySki: "Skimo", Hike: "Hike", Swim: "Swim", OpenWaterSwim: "Open water swim", AlpineSki: "Alpine ski" };
-  const SPORT_SUM = { Ride: "Cycling", Run: "Running", VirtualRide: "Virtual rides", BackcountrySki: "Skimo", Hike: "Hiking", Swim: "Swimming", AlpineSki: "Alpine ski" };
+  <section class="screen totals" data-screen="1" aria-label="Year totals">
+    <div class="card orange">
+      <div class="bars"></div>
+      <div class="tag"><span class="pill" id="totalsPill"></span></div>
+      <div class="inner">
+        <h2 class="lead rv">Your year, in full.</h2>
+        <div class="hero rv" style="--d:.1s"><div class="n" id="totKm"></div><div class="u">kilometres</div></div>
+        <div class="tiles" id="totTiles"></div>
+      </div>
+      <div class="foot"></div>
+      <div class="zone l" data-go="-1"></div><div class="zone r" data-go="1"></div>
+    </div>
+  </section>
 
-  const params = new URLSearchParams(location.search);
-  const STORY = params.has("story");
-  const CAPTURE = params.has("capture");
-  if (STORY) document.body.classList.add("story");
-  const REDUCED = !STORY && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  <section class="screen sports" data-screen="2" aria-label="Sport breakdown">
+    <div class="card lilac">
+      <div class="bars"></div>
+      <div class="tag"><span class="pill" id="sportsPill"></span></div>
+      <div class="inner">
+        <h2 class="lead rv">Look at you, collecting sports.</h2>
+        <div class="panel rv" style="--d:.1s"><span class="pill">By sport</span><div id="sportRows"></div></div>
+        <div class="panel months rv" style="--d:.3s"><span class="pill">Month by month</span><div class="mchart" id="mchart"></div><div class="mlabels" id="mlabels"></div><div class="mnote" id="mnote"></div></div>
+      </div>
+      <div class="foot"></div>
+      <div class="zone l" data-go="-1"></div><div class="zone r" data-go="1"></div>
+    </div>
+  </section>
 
-  // Timing profiles (ms)
-  const P = STORY ? {
-    intro: 1500, introFade: 600,
-    ordDraw: 30, ordFade: 56,
-    keyDraw: 1350, keyFade: 450, photoIn: 550, photoOut: 650, textIn: 500, textOut: 550,
-    outro: 800, sumIn: 900
-  } : {
-    intro: 2800, introFade: 1100,
-    ordDraw: 230, ordFade: 320,
-    keyDraw: 4600, keyFade: 1300, photoIn: 1400, photoOut: 1500, textIn: 1100, textOut: 1200,
-    outro: 1600, sumIn: 1500
-  };
+  <section class="screen journey" data-screen="3" aria-label="GPS journey">
+    <div class="card orange" id="jcard">
+      <div class="photos" id="photos"></div>
+      <canvas id="stage" aria-label="GPS tracks drawn one after another"></canvas>
+      <div class="bars"></div>
+      <div class="jtop"><span class="pill" id="journeyPill"></span><span class="count" id="jcount"></span></div>
+      <div class="jhead" id="jhead"><div class="t">One line<br>for every track.</div><div class="s" id="jheadSub"></div></div>
+      <div class="day" id="day"><div class="d" id="dayDate"></div><div class="s" id="daySport"></div></div>
+      <div class="hl" id="hl">
+        <div class="idx"><span class="pill light" id="hlIdx"></span></div>
+        <div class="title" id="hlTitle"></div>
+        <div class="place" id="hlPlace"></div>
+        <div class="stats" id="hlStats"></div>
+      </div>
+      <div class="paused"><span class="pill light">Paused · tap to resume</span></div>
+      <div class="jprog"><i id="jprogFill"></i></div>
+      <div class="jctl"><button type="button" id="btnPrev" aria-label="Previous highlight">‹</button><button type="button" id="btnNext" aria-label="Next highlight">›</button></div>
+      <div class="foot"></div>
+    </div>
+  </section>
 
-  const app = document.getElementById("app");
-  const canvas = document.getElementById("stage");
-  const ctx = canvas.getContext("2d");
-  const photosEl = document.getElementById("photos");
-  const introEl = document.getElementById("intro");
-  const dayEl = document.getElementById("day");
-  const hlEl = document.getElementById("hl");
-  const summaryEl = document.getElementById("summary");
-  const pausedEl = document.getElementById("paused");
-  const topRight = document.getElementById("topRight");
-  const totalsEl = document.getElementById("totals");
-  const storyTotals = document.getElementById("storyTotals");
-  const railEl = document.getElementById("rail");
-  const railFill = document.getElementById("railFill");
+  <section class="screen moments" data-screen="4" aria-label="Top moments">
+    <div class="card yellow">
+      <div class="bars"></div>
+      <div class="tag"><span class="pill" id="momentsPill"></span></div>
+      <div class="inner">
+        <h2 class="lead rv">The days that stood out.</h2>
+        <div class="msec rv" style="--d:.05s">Marathons</div>
+        <div class="mlist" id="marathons"></div>
+        <div class="msec rv" style="--d:.3s">Big rides</div>
+        <div class="mlist" id="rides"></div>
+      </div>
+      <div class="foot"></div>
+      <div class="zone l" data-go="-1"></div><div class="zone r" data-go="1"></div>
+    </div>
+  </section>
 
-  let W = 0, H = 0, DPR = 1;
-  const residue = document.createElement("canvas");
-  const rctx = residue.getContext("2d");
-  let residueCount = 0; // tracks deposited
+  <section class="screen finale" data-screen="5" aria-label="Medal and share">
+    <div class="card orange">
+      <div class="bars"></div>
+      <div class="inner">
+        <span class="pill rv" id="finalePill"></span>
+        <div class="medalwrap rv" style="--d:.15s"><img id="medalImg" src="medal-web.png" alt="Medal engraved with every GPS track of the year"></div>
+        <h2 class="rv" style="--d:.3s" id="finaleTitle"></h2>
+        <p class="msub rv" style="--d:.35s" id="finaleSub"></p>
+        <div class="tiles rv" style="--d:.45s" id="finaleTiles"></div>
+        <div class="btns rv" style="--d:.55s">
+          <a class="btn dark" id="btnMedal" href="medal.png" download="medal.png">↓ Medal PNG</a>
+          <a class="btn" id="btnCard" href="medal-share.jpg" download="medal-share.jpg">↓ Share card</a>
+          <button class="btn ghost" type="button" id="btnShare">Share</button>
+        </div>
+        <div class="sharemsg" id="shareMsg"></div>
+        <div class="dl rv" style="--d:.6s">
+          <h3>Download 5 Stories</h3>
+          <p>Five 9:16 videos for Instagram Stories, one after another.</p>
+          <div class="slist" id="slist"></div>
+          <div class="btns" style="justify-content:flex-start"><a class="btn dark" href="stories.zip" download="stories.zip">↓ All 5 as ZIP</a><button class="btn" type="button" id="btnReplayAll">Replay</button></div>
+        </div>
+        <div class="foot"></div>
+      </div>
+    </div>
+  </section>
 
-  let data = null, items = [], keys = [];
-  let photoEls = {};
-
-  // timeline
-  let segs = [];       // {i, start, draw, fade, end, key}
-  let T_TRACKS_END = 0, T_SUM = 0, T_END = 0;
-  let keyTimes = [];   // start time of each key segment
-
-  let clock = 0;
-  let playing = !CAPTURE;
-  let paused = false;
-  let lastTs = 0;
-  let started = false;
-
-  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
-  const easeOut = t => 1 - Math.pow(1 - t, 3);
-  const easeInOut = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  const easeOutQuint = t => 1 - Math.pow(1 - t, 5);
-  const fmtNum = n => Math.round(n).toLocaleString("en-US");
-  function fmtDur(sec) {
-    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.floor(sec % 60);
-    return h > 0 ? h + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0") : m + ":" + String(s).padStart(2, "0");
-  }
-  function fmtDate(iso) { return MONTHS[+iso.slice(5, 7) - 1] + " " + iso.slice(8, 10); }
-
-  function resize() {
-    const r = app.getBoundingClientRect();
-    W = Math.round(r.width); H = Math.round(r.height);
-    DPR = STORY ? 1 : Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
-    residue.width = canvas.width; residue.height = canvas.height;
-    residueCount = 0;
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  }
-  window.addEventListener("resize", resize);
-
-  function geom(key) {
-    const s = STORY ? W / 1080 : 1;
-    if (key) return { cx: W * 0.5, cy: H * (STORY ? 0.47 : 0.45), R: Math.min(W * 0.36, H * 0.22) };
-    return { cx: W * 0.5, cy: H * 0.43, R: Math.min(W * 0.38, H * 0.24) };
-  }
-
-  function pathOf(c, pts, g, upto) {
-    const n = Math.max(2, Math.min(N, upto));
-    c.beginPath();
-    for (let i = 0; i < n; i++) {
-      const x = g.cx + (pts[i * 2] / 1000) * g.R;
-      const y = g.cy + (pts[i * 2 + 1] / 1000) * g.R;
-      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
-    }
-    // partial last segment for smooth drawing
-    if (n < N && upto > n) {
-      const f = upto - n;
-      const x0 = g.cx + (pts[(n - 1) * 2] / 1000) * g.R, y0 = g.cy + (pts[(n - 1) * 2 + 1] / 1000) * g.R;
-      const x1 = g.cx + (pts[n * 2] / 1000) * g.R, y1 = g.cy + (pts[n * 2 + 1] / 1000) * g.R;
-      c.lineTo(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f);
-    }
-  }
-
-  function strokeTrack(c, pts, g, prog, style) {
-    const upto = 1 + prog * (N - 1);
-    c.save();
-    c.lineCap = "round"; c.lineJoin = "round";
-    pathOf(c, pts, g, upto);
-    if (style.glow) {
-      c.shadowColor = style.glow; c.shadowBlur = style.blur || 16;
-    }
-    c.globalAlpha = style.alpha;
-    c.strokeStyle = style.color;
-    c.lineWidth = style.width;
-    c.stroke();
-    if (style.core) {
-      c.shadowBlur = 0;
-      c.strokeStyle = style.core;
-      c.lineWidth = style.width * 0.42;
-      c.stroke();
-    }
-    if (style.head && prog < 1) {
-      const f = upto - Math.floor(upto);
-      const i = Math.min(N - 2, Math.floor(upto) - 1 + (Number.isInteger(upto) ? 0 : 0));
-      let idx = Math.floor(upto);
-      let hx, hy;
-      if (idx >= N) { hx = pts[(N - 1) * 2]; hy = pts[(N - 1) * 2 + 1]; }
-      else {
-        const a = idx - 1, fr = upto - idx;
-        hx = pts[a * 2] + (pts[idx * 2] - pts[a * 2]) * fr;
-        hy = pts[a * 2 + 1] + (pts[idx * 2 + 1] - pts[a * 2 + 1]) * fr;
-      }
-      c.shadowBlur = 14; c.shadowColor = "#7dd3fc";
-      c.globalAlpha = style.alpha;
-      c.fillStyle = "#ffffff";
-      c.beginPath(); c.arc(g.cx + hx / 1000 * g.R, g.cy + hy / 1000 * g.R, style.width * 1.25, 0, Math.PI * 2); c.fill();
-    }
-    c.restore();
-  }
-
-  // residue: deposit completed tracks faintly
-  function deposit(i) {
-    const it = items[i];
-    const g = geom(false);
-    rctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    strokeTrack(rctx, it.p, g, 1, { alpha: it.k ? 0.11 : 0.045, color: it.k ? "#bae6fd" : "#60a5fa", width: (STORY ? 2.6 : 1.3) });
-  }
-  function syncResidue(count) {
-    if (count < residueCount) {
-      rctx.setTransform(1, 0, 0, 1, 0, 0);
-      rctx.clearRect(0, 0, residue.width, residue.height);
-      residueCount = 0;
-    }
-    while (residueCount < count) deposit(residueCount++);
-  }
-
-  function buildTimeline() {
-    segs = [];
-    let t = P.intro;
-    items.forEach((it, i) => {
-      const key = !!it.k;
-      const draw = key ? P.keyDraw : P.ordDraw;
-      const fade = key ? P.keyFade : P.ordFade;
-      const start = t;
-      const end = start + draw;          // fully drawn
-      const fadeEnd = end + fade;
-      segs.push({ i, start, draw, fade, end, fadeEnd, key });
-      // next starts drawing as this one begins to fade
-      t = end + (key ? fade * 0.55 : fade * 0.35);
-    });
-    T_TRACKS_END = segs.length ? segs[segs.length - 1].fadeEnd : t;
-    T_SUM = T_TRACKS_END + P.outro;
-    T_END = T_SUM + P.sumIn + (STORY ? 3200 : 0);
-    keyTimes = segs.filter(s => s.key).map(s => s.start);
-  }
-
-  function buildPhotos() {
-    photosEl.innerHTML = "";
-    photoEls = {};
-    items.forEach(it => {
-      if (it.k && it.k.img) {
-        const d = document.createElement("div");
-        d.className = "photo";
-        const img = document.createElement("img");
-        img.src = it.k.img; img.alt = "";
-        img.decoding = "async";
-        d.appendChild(img);
-        photosEl.appendChild(d);
-        photoEls[it.k.i] = { el: d, img };
-      }
-    });
-  }
-
-  function buildSummary() {
-    const t = data.totals;
-    document.getElementById("sumKm").innerHTML = fmtNum(t.km) + "<small>KM</small>";
-    document.getElementById("sumLine").innerHTML =
-      [fmtNum(t.activities) + " activities", fmtNum(t.hours) + " hours", "+" + fmtNum(t.elev) + " m", fmtNum(t.activeDays) + " active days"].map(s => '<span style="white-space:nowrap">' + s + '</span>').join(" · ");
-    const sp = document.getElementById("sports");
-    sp.innerHTML = "";
-    for (const s of data.sports) {
-      const row = document.createElement("div");
-      row.className = "sport";
-      row.innerHTML = '<div class="n">' + (SPORT_SUM[s.sport] || s.sport) + '<em>' + s.count + '×</em></div>' +
-        '<div class="v"><b>' + fmtNum(s.km) + '</b> km · ' + s.hours.toFixed(1) + ' h</div>';
-      sp.appendChild(row);
-    }
-    document.getElementById("introMeta").innerHTML =
-      fmtNum(t.activities) + " activities · " + fmtNum(t.km) + " km · " + fmtNum(t.hours) + " h<br>" + fmtNum(data.totals.gpsTracks) + " GPS tracks, Jan 1 – Dec 25";
-  }
-
-  function buildTicks() {
-    railEl.querySelectorAll(".tick").forEach(e => e.remove());
-    segs.forEach((s, j) => {
-      if (!s.key) return;
-      const d = document.createElement("span");
-      d.className = "tick";
-      d.dataset.j = j;
-      d.style.left = ((s.start / T_TRACKS_END) * 100).toFixed(2) + "%";
-      railEl.appendChild(d);
-    });
-  }
-
-  // current index = last segment whose start <= t
-  function currentSeg(t) {
-    let lo = 0, hi = segs.length - 1, ans = -1;
-    while (lo <= hi) {
-      const m = (lo + hi) >> 1;
-      if (segs[m].start <= t) { ans = m; lo = m + 1; } else hi = m - 1;
-    }
-    return ans;
-  }
-
-  let lastDayText = "", lastHlKey = -1, lastTotals = "";
-
-  function render(t) {
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    ctx.clearRect(0, 0, W, H);
-    if (!items.length) return;
-
-    const inSummary = t >= T_SUM;
-    const cur = currentSeg(t);
-
-    // residue: tracks fully faded
-    let deposited = 0;
-    for (let j = 0; j < segs.length; j++) { if (segs[j].fadeEnd <= t) deposited = j + 1; else break; }
-    if (t >= T_TRACKS_END) deposited = segs.length;
-    syncResidue(deposited);
-
-    // residue alpha: visible during tracks, softer behind photos, present in summary
-    let resAlpha = 1;
-    ctx.save();
-    ctx.globalAlpha = resAlpha;
-    ctx.drawImage(residue, 0, 0, W, H);
-    ctx.restore();
-
-    // intro blob
-    const introA = t < P.intro ? 1 : clamp(1 - (t - P.intro) / P.introFade);
-    if (introA > 0 && t < T_TRACKS_END) {
-      const blob = new Array(N * 2);
-      const tt = t / 1000;
-      for (let i = 0; i < N; i++) {
-        const a = (i / N) * Math.PI * 2;
-        const r = 0.62 + 0.10 * Math.sin(3 * a + tt * 0.7) + 0.06 * Math.cos(5 * a - tt * 0.5);
-        blob[i * 2] = Math.cos(a) * r * 1000;
-        blob[i * 2 + 1] = Math.sin(a) * r * 1000;
-      }
-      const g = geom(false);
-      ctx.save(); ctx.beginPath();
-      for (let i = 0; i < N; i++) { const x = g.cx + blob[i*2] / 1000 * g.R, y = g.cy + blob[i*2+1] / 1000 * g.R; if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
-      ctx.closePath();
-      ctx.globalAlpha = 0.35 * introA; ctx.fillStyle = "rgba(59,130,246,0.35)"; ctx.fill();
-      ctx.globalAlpha = introA; ctx.strokeStyle = "#7dd3fc"; ctx.lineWidth = STORY ? 5 : 2.2;
-      ctx.shadowColor = "rgba(96,165,250,0.6)"; ctx.shadowBlur = 18; ctx.stroke();
-      ctx.restore();
-    }
-
-    // active + fading tracks
-    const lw = STORY ? 6 : 2.6;
-    for (let j = Math.max(0, deposited); j <= cur && j < segs.length; j++) {
-      const s = segs[j];
-      if (t >= s.fadeEnd) continue;
-      const it = items[s.i];
-      const g = geom(s.key);
-      const prog = easeInOut(clamp((t - s.start) / s.draw));
-      let alpha = 1;
-      if (t > s.end) alpha = 1 - easeInOut(clamp((t - s.end) / s.fade));
-      if (alpha <= 0) continue;
-      if (s.key) {
-        // faint full ghost of the route while drawing
-        if (prog < 1) strokeTrack(ctx, it.p, g, 1, { alpha: 0.16 * alpha, color: "#7dd3fc", width: lw * 0.6 });
-        strokeTrack(ctx, it.p, g, prog, { alpha, color: "#bae6fd", core: "rgba(255,255,255,0.9)", glow: "rgba(125,211,252,0.85)", blur: STORY ? 34 : 18, width: lw * 1.15, head: true });
-      } else {
-        strokeTrack(ctx, it.p, g, prog, { alpha: 0.95 * alpha, color: it.t === "Run" ? "#93c5fd" : "#dbeafe", glow: "rgba(96,165,250,0.55)", blur: STORY ? 22 : 12, width: lw, head: prog < 1 });
-      }
-    }
-
-    // outro: residue stays, summary fades in
-    // ---- text layers ----
-    const introTextA = t < P.intro * 0.75 ? easeOut(clamp(t / (P.intro * 0.5))) : introA;
-    introEl.style.opacity = (t < P.intro + P.introFade ? introTextA : 0).toFixed(3);
-
-    // highlight layers
-    let hlAlpha = 0, hlSeg = null, photoA = 0, activePhoto = null;
-    for (let j = 0; j < segs.length; j++) {
-      const s = segs[j];
-      if (!s.key) continue;
-      const it = items[s.i];
-      const inStart = s.start - (s.key ? P.photoIn * 0.6 : 0);
-      if (t < inStart || t > s.fadeEnd + P.photoOut) continue;
-      const aIn = easeInOut(clamp((t - inStart) / P.textIn));
-      const aOut = 1 - easeInOut(clamp((t - s.end) / (s.fade + P.textOut * 0.5)));
-      const a = Math.min(aIn, aOut);
-      if (a > hlAlpha) { hlAlpha = a; hlSeg = s; }
-      if (it.k.img && photoEls[it.k.i]) {
-        const pIn = easeInOut(clamp((t - inStart) / P.photoIn));
-        const pOut = 1 - easeInOut(clamp((t - s.end) / P.photoOut));
-        const pa = Math.min(pIn, pOut);
-        photoEls[it.k.i].el.style.opacity = pa.toFixed(3);
-        if (pa > 0.01) activePhoto = it.k.i;
-      }
-    }
-    for (const k in photoEls) { if (+k !== activePhoto) photoEls[k].el.style.opacity = "0"; }
-
-    if (hlSeg) {
-      const it = items[hlSeg.i];
-      if (lastHlKey !== it.k.i) {
-        lastHlKey = it.k.i;
-        document.getElementById("hlDate").textContent = fmtDate(it.d);
-        document.getElementById("hlIdx").textContent = String(it.k.i).padStart(2, "0") + " / 20  ·  " + it.k.place;
-        document.getElementById("hlTitle").textContent = it.k.title;
-        const parts = ["<b>" + it.km.toFixed(1) + "</b> km", "<b>" + fmtDur(it.sec) + "</b>"];
-        if (it.el >= 150) parts.push("<b>+" + fmtNum(it.el) + "</b> m");
-        parts.push(SPORT[it.t] || it.t);
-        document.getElementById("hlStats").innerHTML = parts.map(p => '<span style="white-space:nowrap">' + p + '</span>').join(" · ");
-      }
-    }
-    hlEl.style.opacity = hlAlpha.toFixed(3);
-
-    dtR = lastRenderT == null ? 16.7 : Math.max(0, t - lastRenderT);
-    if (dtR > 400) { dtR = 16.7; dayShown = 0; }
-    lastRenderT = t;
-
-    // ordinary day label
-    let dayA = 0;
-    if (cur >= 0 && t < T_TRACKS_END && !segs[cur].key) {
-      const it = items[segs[cur].i];
-      const txt = fmtDate(it.d);
-      if (txt !== lastDayText) {
-        lastDayText = txt;
-        document.getElementById("dayDate").textContent = txt;
-      }
-      document.getElementById("daySport").textContent = SPORT[it.t] || it.t;
-      dayA = 0.92;
-    }
-    // fade day label out near highlights and intro/summary
-    const dayTarget = hlAlpha > 0.01 ? 0 : dayA * (1 - introTextA * (t < P.intro + P.introFade ? 1 : 0));
-    // time-based easing so captured frames match live playback
-    const dayK = 1 - Math.exp(-dtR / (dayTarget < dayShown ? 90 : 260));
-    dayShown += (dayTarget - dayShown) * dayK;
-    if (Math.abs(dayTarget - dayShown) < 0.004) dayShown = dayTarget;
-    if (hlAlpha > 0.01) dayShown = 0;
-    dayEl.style.opacity = (t >= T_TRACKS_END ? 0 : dayShown).toFixed(3);
-
-    // top right + totals
-    const ref = cur >= 0 ? items[segs[cur].i] : null;
-    topRight.textContent = ref && t >= P.intro && t < T_TRACKS_END ? fmtDate(ref.d) : "";
-    let cKm = 0, cHr = 0, cN = 0;
-    if (ref && t >= P.intro) {
-      const s = segs[cur];
-      const prev = cur > 0 ? items[segs[cur - 1].i] : null;
-      const f = easeOut(clamp((t - s.start) / s.draw));
-      cKm = prev ? prev.cKm + (ref.cKm - prev.cKm) * f : ref.cKm * f;
-      cHr = prev ? prev.cHr + (ref.cHr - prev.cHr) * f : ref.cHr * f;
-      cN = prev ? prev.cN + (ref.cN - prev.cN) * f : ref.cN * f;
-    }
-    if (t >= T_TRACKS_END) { cKm = data.totals.km; cHr = data.totals.hours; cN = data.totals.activities; }
-    const tot = "<span><b>" + fmtNum(cKm) + "</b> km</span><span><b>" + fmtNum(cHr) + "</b> h</span><span><b>" + fmtNum(cN) + "</b> activities</span>";
-    if (tot !== lastTotals) { lastTotals = tot; totalsEl.innerHTML = tot; storyTotals.innerHTML = tot; }
-    const hudFade = inSummary ? 0 : 1;
-    document.getElementById("hud").style.opacity = hudFade;
-    storyTotals.style.opacity = inSummary ? 0 : 1;
-    railFill.style.width = (clamp(t / T_TRACKS_END) * 100).toFixed(2) + "%";
-    railEl.querySelectorAll(".tick").forEach(el => el.classList.toggle("on", segs[+el.dataset.j].start <= t));
-
-    // summary
-    const sumA = easeInOut(clamp((t - T_TRACKS_END - P.outro * 0.3) / P.sumIn));
-    summaryEl.style.opacity = sumA.toFixed(3);
-    document.querySelector(".top").style.opacity = (1 - sumA).toFixed(3);
-    summaryEl.classList.toggle("show", sumA > 0.6);
-  }
-  let dayShown = 0;
-  let lastRenderT = null, dtR = 16.7;
-
-  function frame(ts) {
-    if (!lastTs) lastTs = ts;
-    const dt = Math.min(ts - lastTs, 80);
-    lastTs = ts;
-    if (started && playing && !paused && !CAPTURE) {
-      clock += dt;
-      if (clock > T_END && !STORY) clock = T_END;
-    }
-    if (started) render(clock);
-    if (!CAPTURE) requestAnimationFrame(frame);
-  }
-
-  function setPaused(p) { paused = p; pausedEl.classList.toggle("show", paused && clock < T_SUM); }
-
-  function seek(t) { clock = clamp(t, 0, T_END); dayShown = 0; render(clock); }
-
-  function jumpKey(dir) {
-    const eps = 30;
-    let target = null;
-    if (dir > 0) target = keyTimes.find(k => k > clock + eps);
-    else { for (let j = keyTimes.length - 1; j >= 0; j--) if (keyTimes[j] < clock - eps) { target = keyTimes[j]; break; } if (target == null) target = keyTimes[0]; }
-    if (target == null) { seek(T_SUM + P.sumIn); return; }
-    seek(target);
-    setPaused(false);
-  }
-
-  // interactions
-  app.addEventListener("click", (e) => {
-    if (e.target.closest("button") || e.target.closest("a") || e.target.closest(".rail") || e.target.closest(".summary.show")) return;
-    if (clock >= T_SUM) return;
-    setPaused(!paused);
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.code === "Space") { e.preventDefault(); setPaused(!paused); }
-    else if (e.code === "ArrowRight") jumpKey(1);
-    else if (e.code === "ArrowLeft") jumpKey(-1);
-  });
-  railEl.addEventListener("click", (e) => {
-    const r = railEl.getBoundingClientRect();
-    const f = clamp((e.clientX - r.left) / r.width);
-    seek(f * T_TRACKS_END);
-  });
-  document.getElementById("btnPrev").addEventListener("click", () => jumpKey(-1));
-  document.getElementById("btnNext").addEventListener("click", () => jumpKey(1));
-  document.getElementById("btnReplay").addEventListener("click", () => { seek(0); setPaused(false); });
-  document.getElementById("btnSumReplay").addEventListener("click", () => { seek(0); setPaused(false); });
-
-  // iOS fallback: download attribute may open the file; fine.
-
-  async function boot() {
-    resize();
-    const r = await fetch("data.json");
-    data = await r.json();
-    items = data.items;
-    buildPhotos();
-    buildTimeline();
-    buildSummary();
-    buildTicks();
-    try { await document.fonts.ready; } catch (e) {}
-    // wait for photos to decode (important for capture)
-    await Promise.all(Object.values(photoEls).map(p => p.img.decode().catch(() => {})));
-    started = true;
-
-    const hash = location.hash || "";
-    if (REDUCED) {
-      // no continuous motion: show the year as the finished residue with the summary
-      seek(T_SUM + P.sumIn);
-      playing = false;
-    } else if (hash === "#summary") {
-      seek(T_SUM + P.sumIn);
-    } else if (/^#key=([0-9]+)$/.test(hash)) {
-      const kn = parseInt(hash.slice(5), 10);
-      const s = segs.find(s => s.key && items[s.i].k.i === kn);
-      if (s) { seek(s.start + s.draw * 0.92); setPaused(true); }
-    } else if (/^#t=([0-9.]+)$/.test(hash)) {
-      seek(parseFloat(hash.slice(3)) * 1000);
-    }
-
-    window.wrapped = {
-      duration: T_END, tracksEnd: T_TRACKS_END, summaryAt: T_SUM,
-      keyTimes, profile: P,
-      seek(ms) { seek(ms); },
-      renderAt(ms) { clock = ms; render(clock); }
-    };
-    document.body.dataset.ready = "1";
-    if (CAPTURE) { render(clock); }
-    else requestAnimationFrame(frame);
-  }
-  boot();
-})();
-</script>
+</div>
+<script src="app.js"></script>
 </body>
 </html>

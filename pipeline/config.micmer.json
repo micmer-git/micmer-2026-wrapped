@@ -1,0 +1,214 @@
+{
+  "name": "Michele Merelli",
+  "handle": "micmer",
+  "year": 2026,
+  "pill": "Year in motion 2026",
+  "source": {
+    "processed": "../data/processed_tracks.json",
+    "raw": "../data/activities_raw.json"
+  },
+  "exclude": {
+    "activityIdPrefixes": [
+      "5f43a9bf",
+      "32e597a9"
+    ],
+    "photoIdPrefixes": [
+      "5f43a9bf",
+      "32e597a9"
+    ]
+  },
+  "privacyTrimMeters": 500,
+  "highlights": [
+    {
+      "date": "2026-01-01",
+      "type": "Run",
+      "title": "Jaipur — New Year's Day",
+      "place": "Jaipur, India",
+      "photo": "photos/k01.jpg"
+    },
+    {
+      "date": "2026-01-06",
+      "type": "Run",
+      "title": "Varanasi 451",
+      "place": "Varanasi, India",
+      "photo": "photos/k02.jpg"
+    },
+    {
+      "date": "2026-01-09",
+      "type": "Run",
+      "title": "Kathmandu Sunrise",
+      "place": "Kathmandu, Nepal",
+      "photo": "photos/k03.jpg"
+    },
+    {
+      "date": "2026-01-12",
+      "type": "Run",
+      "title": "Baku Mirage",
+      "place": "Baku, Azerbaijan",
+      "photo": "photos/k04.jpg"
+    },
+    {
+      "date": "2026-01-31",
+      "type": "BackcountrySki",
+      "title": "Presolana Skimo",
+      "place": "Bergamo Alps",
+      "photo": "photos/k05.jpg"
+    },
+    {
+      "date": "2026-02-08",
+      "type": "Run",
+      "title": "Bergamo Half (Pacer)",
+      "place": "Bergamo",
+      "photo": "photos/k06.jpg"
+    },
+    {
+      "date": "2026-03-22",
+      "type": "Run",
+      "title": "Maratona di Roma",
+      "place": "Rome",
+      "photo": "photos/k07.jpg"
+    },
+    {
+      "date": "2026-04-12",
+      "type": "Ride",
+      "title": "Montecampione 1800",
+      "place": "Lombardy Alps",
+      "photo": "photos/k08.jpg"
+    },
+    {
+      "date": "2026-04-26",
+      "type": "Run",
+      "title": "Sarnico Lovere 2026",
+      "place": "Lake Iseo",
+      "photo": "photos/k09.jpg"
+    },
+    {
+      "date": "2026-05-02",
+      "type": "Run",
+      "title": "Valzurio Trail 2026",
+      "place": "Orobie Alps",
+      "photo": "photos/k10.jpg"
+    },
+    {
+      "date": "2026-05-24",
+      "type": "Ride",
+      "title": "Nove Colli 2026",
+      "place": "Cesenatico",
+      "photo": "photos/k11.jpg"
+    },
+    {
+      "date": "2026-05-29",
+      "type": "Ride",
+      "title": "Giro d'Italia 2026",
+      "place": "Dolomites",
+      "photo": "photos/k12.jpg"
+    },
+    {
+      "date": "2026-06-14",
+      "type": "Ride",
+      "title": "Berghem Mola Mia",
+      "place": "Bergamo Alps",
+      "photo": "photos/k13.jpg"
+    },
+    {
+      "date": "2026-07-05",
+      "type": "Ride",
+      "title": "Maratona dles Dolomites",
+      "place": "Alta Badia",
+      "photo": "photos/k14.jpg"
+    },
+    {
+      "date": "2026-08-02",
+      "type": "Run",
+      "title": "Nice Half Marathon",
+      "place": "Nice, France",
+      "photo": "photos/k15.jpg"
+    },
+    {
+      "date": "2026-08-16",
+      "type": "Ride",
+      "title": "Strade Bianche Alpine",
+      "place": "Piedmont Alps",
+      "photo": "photos/k16.jpg"
+    },
+    {
+      "date": "2026-08-20",
+      "type": "Hike",
+      "title": "Rifugio Tosa Pedrotti",
+      "place": "Brenta Dolomites",
+      "photo": "photos/k17.jpg"
+    },
+    {
+      "date": "2026-09-27",
+      "type": "Run",
+      "title": "Berlin Marathon 2026",
+      "place": "Berlin, Germany",
+      "photo": "photos/k18.jpg"
+    },
+    {
+      "date": "2026-10-25",
+      "type": "Run",
+      "title": "Maratona di Venezia",
+      "place": "Venice",
+      "photo": "photos/k19.jpg"
+    },
+    {
+      "date": "2026-11-20",
+      "type": "Ride",
+      "title": "3000th Activity",
+      "place": "Bergamo",
+      "photo": null
+    }
+  ],
+  "moments": [
+    {
+      "kind": "marathon",
+      "date": "2026-03-22",
+      "type": "Run",
+      "label": "Run Rome the Marathon",
+      "time": "2:44:06",
+      "timeSource": "official time, Vita marathons archive"
+    },
+    {
+      "kind": "marathon",
+      "date": "2026-09-27",
+      "type": "Run",
+      "label": "Berlin Marathon",
+      "time": "2:40:58",
+      "timeSource": "moving time"
+    },
+    {
+      "kind": "marathon",
+      "date": "2026-10-25",
+      "type": "Run",
+      "label": "Venice Marathon",
+      "time": "2:47:19",
+      "timeSource": "moving time"
+    },
+    {
+      "kind": "ride",
+      "date": "2026-05-24",
+      "type": "Ride",
+      "label": "Nove Colli",
+      "note": "Longest ride"
+    },
+    {
+      "kind": "ride",
+      "date": "2026-06-14",
+      "type": "Ride",
+      "label": "Berghem Mola Mia",
+      "note": "Most climbing"
+    },
+    {
+      "kind": "ride",
+      "date": "2026-05-29",
+      "type": "Ride",
+      "label": "Giro d'Italia 2026",
+      "note": "On the race roads"
+    }
+  ],
+  "medal": {
+    "metal": "gold"
+  },
+  "footer": "made from my Strava/Intervals data"
+}
