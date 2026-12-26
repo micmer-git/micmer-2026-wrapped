@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Procedural medal: every privacy-trimmed GPS track of the year, normalised into its own
-cell of a square grid, engraved as grooves into a metallic disc.
+"""Procedural medal: every privacy-trimmed GPS track of the year, each normalised into the
+same square exactly as on the GPS journey screen, all overlaid on top of each other.
+The cumulative overlay is engraved into a square plate set in the metallic disc: where
+tracks overlap the groove is cut deeper and glows hotter (density heat layer).
 
 Deterministic: the output depends only on the tracks (in date order) and the text.
 Usage: medal.py data.json out_dir [--size 2048]
@@ -54,6 +56,40 @@ def grid_mask(tracks, S, cx, cy, half, ss=2):
     return np.asarray(m).astype(np.float32) / 255.0, cols, rows
 
 
+def overlay_density(tracks, S, cx, cy, half, ss=3, width_frac=0.0075):
+    """All tracks drawn in ONE square, each using its own normalised coordinates
+    (x/1000, y/1000 in [-1, 1]), the same mapping the journey screen uses.
+    Returns the number of tracks covering each pixel (float)."""
+    big = S * ss
+    acc = np.zeros((big, big), dtype=np.float32)
+    c = cx * ss
+    k = cy * ss
+    R = half * ss
+    width = max(2, int(round(2 * R * width_frac)))
+    for pts in tracks:
+        m = Image.new("L", (big, big), 0)
+        d = ImageDraw.Draw(m)
+        xy = [(c + pts[i] / 1000.0 * R, k + pts[i + 1] / 1000.0 * R) for i in range(0, len(pts) - 1, 2)]
+        if len(xy) >= 2:
+            d.line(xy, fill=255, width=width, joint="curve")
+        acc += np.asarray(m, dtype=np.float32) / 255.0
+    acc = acc.reshape(S, ss, S, ss).mean(axis=(1, 3))
+    return acc
+
+
+def heat_colors(t):
+    """t in [0,1] -> ember ramp: deep red -> orange -> amber -> white-hot."""
+    stops = [(0.00, (120, 22, 4)), (0.30, (214, 48, 6)), (0.55, (255, 106, 12)),
+             (0.78, (255, 176, 48)), (0.92, (255, 226, 140)), (1.00, (255, 250, 226))]
+    out = np.zeros(t.shape + (3,), dtype=np.float32)
+    for (a, ca), (b, cb) in zip(stops, stops[1:]):
+        m = (t >= a) & (t <= b)
+        f = np.clip((t - a) / (b - a), 0, 1)[..., None]
+        col = (np.array(ca, np.float32) * (1 - f) + np.array(cb, np.float32) * f) / 255.0
+        out[m] = col[m]
+    return out
+
+
 def arc_text(img, text, cx, cy, radius, font, fill, top=True, tracking=1.0):
     """Draw text along a circle. top=True: centred at 12 o'clock, reading left to right."""
     widths = [font.getlength(ch) * tracking for ch in text]
@@ -103,12 +139,30 @@ def build_medal(data, S=2048, metal="gold"):
     h -= 0.25 * np.clip((rim_in - rr) / 0.012, 0, 1)
     h = blur(h, S / 2048 * 1.2)
 
-    # engraved grooves from the track grid
-    face_half = R * 0.60
-    g, cols, rows = grid_mask(tracks, S, cx, cy, face_half)
-    g = blur(g, S / 2048 * 0.6)
-    depth = 1.0
-    h -= depth * g * (rr < rim_in)
+    # square plate set into the face, slightly raised with a bevelled edge
+    plate_half = R * 0.545
+    qx = np.abs(xx - cx) / plate_half
+    qy = np.abs(yy - cy) / plate_half
+    qq = np.maximum(qx, qy)
+    plate = np.clip((1.0 - qq) / (2.0 / plate_half), 0, 1)
+    h += 0.35 * plate
+    rimline = np.clip(1 - np.abs(qq - 1.0) / 0.012, 0, 1)
+    h += 0.25 * rimline
+
+    # cumulative overlay of all tracks in one square -> density
+    dens = overlay_density(tracks, S, cx, cy, plate_half * 0.90)
+    dens = blur(dens / max(dens.max(), 1e-6), S / 2048 * 0.7) * dens.max()
+    inside = plate > 0.5
+    pos = dens[dens > 0.05]
+    lo = np.percentile(pos, 30) if pos.size else 0.0
+    hi = np.percentile(pos, 99.3) if pos.size else 1.0
+    # relative density on a log scale: sparse lines stay dark, repeated lines heat up
+    t = np.clip((np.log1p(dens) - np.log1p(lo)) / max(np.log1p(hi) - np.log1p(lo), 1e-6), 0, 1)
+    t = t * t * (3 - 2 * t)
+    cover = np.clip(dens / 0.6, 0, 1)  # presence of at least part of a track
+    # grooves: shallow for a single pass, deeper where many tracks overlap
+    g = cover * (0.45 + 0.55 * np.sqrt(t))
+    h -= 1.15 * g * plate
 
     # normals from height
     hs = S / 2048.0
@@ -153,6 +207,18 @@ def build_medal(data, S=2048, metal="gold"):
     band = np.exp(-((dx * 0.7 + dy + 0.35) ** 2) / 0.05) * 0.10
     col += band[..., None]
 
+    # density heat layer inside the grooves: hotter where more tracks overlap
+    heat = heat_colors(np.sqrt(t))
+    # dark engraved groove everywhere a track passed
+    groove = cover * plate
+    col = col * (1 - 0.55 * groove[..., None]) + np.array([0.30, 0.15, 0.04], np.float32) * (0.55 * groove[..., None])
+    glow = (cover ** 0.8) * (t ** 1.3) * plate
+    halo = blur(glow, S / 2048 * 4.0)
+    col = col * (1 - 0.95 * glow[..., None]) + heat * (0.95 * glow[..., None])
+    col += heat * (0.30 * halo * (1 - glow))[..., None]
+    # hot core light on the densest grooves
+    col += np.array([1.0, 0.92, 0.75], np.float32) * (0.25 * np.clip((t - 0.75) / 0.25, 0, 1) * cover * plate)[..., None]
+
     col = np.clip(col, 0, 1)
     rgba = np.dstack([col, alpha]).astype(np.float32)
     img = Image.fromarray((rgba * 255).astype(np.uint8), "RGBA")
@@ -178,7 +244,7 @@ def build_medal(data, S=2048, metal="gold"):
         x = cx + sgn * r_text
         s = S * 0.011
         dd.polygon([(x, cy - s), (x + s, cy), (x, cy + s), (x - s, cy)], fill=ink)
-    return img, cols, rows, len(tracks)
+    return img, len(tracks)
 
 
 def share_card(medal, data, W=1080, H=1920):
@@ -227,7 +293,7 @@ if __name__ == "__main__":
     data = json.load(open(sys.argv[1]))
     out = sys.argv[2]
     os.makedirs(out, exist_ok=True)
-    medal, cols, rows, n = build_medal(data, metal=data.get("medal", {}).get("metal", "gold"))
+    medal, n = build_medal(data, metal=data.get("medal", {}).get("metal", "gold"))
     medal.save(os.path.join(out, "medal.png"), optimize=True)
     share_card(medal, data).save(os.path.join(out, "medal-share.jpg"), quality=90, optimize=True)
-    print(f"medal: {n} tracks in a {cols}x{rows} grid")
+    print(f"medal: {n} tracks overlaid in one square")

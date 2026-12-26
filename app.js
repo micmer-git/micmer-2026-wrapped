@@ -25,11 +25,12 @@
   let data = null, items = [], keys = [];
 
   // ---------------- static screens ----------------
+  function screensCount() { return document.querySelectorAll(".screen").length; }
   function fillBars() {
     document.querySelectorAll(".bars").forEach(b => {
       const idx = +b.closest(".screen").dataset.screen;
       b.innerHTML = "";
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < screensCount(); i++) {
         const s = document.createElement("i");
         const f = document.createElement("b");
         f.style.width = i <= idx ? "100%" : "0";
@@ -89,13 +90,44 @@
     $("rides").innerHTML = rid.map((m, i) => row(m, i + mar.length, "ride")).join("");
 
     $("finaleTitle").textContent = data.medal.cardTitle;
-    $("finaleSub").textContent = fmtNum(data.medal.tracks) + " GPS tracks, each engraved in its own cell.";
+    $("finaleSub").textContent = fmtNum(data.medal.tracks) + " GPS tracks, all overlaid in one square.";
     $("finaleTiles").innerHTML =
       tile("Distance", fmtNum(t.km), "km", "", 0) +
       tile("Moving time", fmtNum(t.hours), "h", "", 0) +
       tile("Activities", fmtNum(t.activities), "", "", 0) +
       tile("Climbing", fmtNum(t.elev), "m", "", 0);
-    const names = ["The year in numbers", "Sport mix", "The GPS journey", "Top moments", "The medal"];
+
+    // rituals
+    if (data.rituals) {
+      $("ritualsPill").textContent = pill;
+      const ML = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+      const short = iso => MONTHS[+iso.slice(5, 7) - 1] + " " + (+iso.slice(8, 10));
+      const strip = months => {
+        const mx = Math.max(...months, 1);
+        return '<div class="rstrip">' + months.map(v => '<div class="m' + (v === mx ? " top" : "") + '"><i style="--h:' + (v / mx * 100).toFixed(1) + '%;height:calc(var(--h) * 1)"></i></div>').join("") + '</div>'
+          + '<div class="rlabels">' + ML.map(m => '<span>' + m + '</span>').join("") + '</div>';
+      };
+      $("ritualClimbs").innerHTML = data.rituals.climbs.map((c, ci) => {
+        const best = [];
+        if (c.best.Run) best.push("run " + c.best.Run.time);
+        if (c.best.Ride) best.push("ride " + c.best.Ride.time);
+        const cont = c.continued ? " · " + c.continued.passes + " continued to " + c.continued.label : "";
+        return '<div class="rclimb rv" style="--d:' + (0.1 + ci * 0.15) + 's"><span class="pill">' + (ci === 0 ? "Climb ritual" : "City climb") + '</span>'
+          + '<div class="rhead"><div><div class="nm">' + c.name + '</div><div class="sb">' + c.sub + '</div></div><div class="big">' + c.passes + '<small>climbs</small></div></div>'
+          + '<div class="rsplit"><span><b>' + c.runs + '</b>runs</span><span><b>' + c.rides + '</b>rides</span><span><b>' + fmtNum(c.elevTotal) + '</b>m climbed</span></div>'
+          + '<div class="rmeta">' + short(c.first) + " – " + short(c.last) + " · fastest " + best.join(", ") + cont + '</div>'
+          + strip(c.months) + '</div>';
+      }).join("");
+      const so = data.rituals.sorsi;
+      if (so) {
+        const dots = so.days.map(d => '<div class="sd ' + (d.kind === "sweets" ? "sweets" : (d.published ? "" : "unpub")) + '"><i></i><span>' + short(d.date).replace(" ", "<br>") + '</span></div>').join("");
+        $("ritualSorsi").innerHTML = '<div class="rsorsi rv" style="--d:.4s"><span class="pill">Coffee stops</span>'
+          + '<div class="rhead"><div><div class="nm">' + so.place + '</div><div class="sb">Days with a coffee photo in the archive</div></div><div class="big">' + so.coffeeStopDays + '<small>days</small></div></div>'
+          + '<div class="sdots">' + dots + '</div>'
+          + '<div class="rmeta">' + short(so.first) + " – " + short(so.last) + " · " + so.publishedCups + " cups on the Sorsi page · " + so.sweetsOnlyDays + " day of sweets only</div></div>";
+      }
+    }
+    const names = ["The year in numbers", "Sport mix", "The GPS journey", "Top moments", "The medal", "My rituals"];
     $("slist").innerHTML = names.map((n, i) => '<a class="sitem" href="story-' + (i + 1) + '.mp4" download="story-' + (i + 1) + '.mp4"><span class="no">' + (i + 1) + '</span><span class="tt">' + n + '<small>story-' + (i + 1) + '.mp4 · 1080×1920</small></span><span class="go">↓</span></a>').join("");
     fillBars();
   }
@@ -108,10 +140,26 @@
     i = clamp(i, 0, screens.length - 1);
     screens[i].scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "start" });
   }
-  document.querySelectorAll(".zone").forEach(z => z.addEventListener("click", e => {
+  // Side taps: left 26% goes back, right 26% goes forward, on every screen including the journey and the finale.
+  // Handled here (zones have pointer-events: none) so buttons, links and the journey centre tap keep working.
+  let downX = 0, downY = 0, downT = 0;
+  deck.addEventListener("pointerdown", e => { downX = e.clientX; downY = e.clientY; downT = Date.now(); });
+  deck.addEventListener("click", e => {
+    if (STORY) return;
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 12 || Date.now() - downT > 600) return; // swipe or long press
+    if (e.target.closest("a, button, input, .sitem")) return;
+    const sec = screens[current];
+    const card = sec.querySelector(".card") || sec;
+    const r = card.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right) return;
+    const fx = (e.clientX - r.left) / r.width;
+    let dir = fx < 0.26 ? -1 : fx > 0.74 ? 1 : 0;
+    if (!dir) return;
+    if (sec.classList.contains("journey") && e.clientY < r.top + 110) return; // highlight prev/next buttons area
     e.stopPropagation();
-    goTo(current + (+z.dataset.go));
-  }));
+    e.preventDefault();
+    goTo(current + dir);
+  }, true);
   window.addEventListener("keydown", e => {
     if (STORY) return;
     if (e.code === "ArrowDown" || e.code === "ArrowRight" || e.code === "PageDown") { goTo(current + 1); e.preventDefault(); }
@@ -417,7 +465,7 @@
   }, { root: deck, threshold: [0.55] });
 
   // ---------------- story rendering ----------------
-  const SDUR = { 1: 14000, 2: 14000, 3: 0, 4: 15000, 5: 14000 };
+  const SDUR = { 1: 14000, 2: 14000, 3: 0, 4: 15000, 5: 14000, 6: 16000 };
   function rv(el, p) {
     const e = easeOut(clamp(p));
     el.style.opacity = e.toFixed(3);
@@ -452,6 +500,9 @@
       renderJourney(t);
     } else if (STORY === 4) {
       storyReveal(sec, t, 200, 180);
+    } else if (STORY === 6) {
+      storyReveal(sec, t, 200, 200);
+      sec.querySelectorAll(".rstrip .m i").forEach((b, i) => { b.style.transition = "none"; b.style.height = "calc(var(--h) * " + easeOut(clamp((t - 900 - i * 60) / 1200)).toFixed(3) + ")"; });
     } else if (STORY === 5) {
       storyReveal(sec, t, 200, 260);
       const m = sec.querySelector(".medalwrap");
@@ -461,7 +512,7 @@
       m.style.opacity = p.toFixed(3);
     }
   }
-  function storyScreen() { return [0, 1, 2, 3, 4, 5][STORY]; }
+  function storyScreen() { return [0, 1, 2, 3, 4, 6, 5][STORY]; }
 
   // ---------------- share ----------------
   async function share() {

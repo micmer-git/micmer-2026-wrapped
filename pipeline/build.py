@@ -61,6 +61,9 @@ def main():
     ap.add_argument("--photos", help="folder holding highlight photo files named in the config")
     ap.add_argument("--skip-stories", action="store_true", help="do not render the 5 Story MP4s")
     ap.add_argument("--stories", nargs="*", type=int, help="render only these story numbers")
+    ap.add_argument("--geo", help="private privacy-trimmed geographic tracks (build_geo.py), for the rituals")
+    ap.add_argument("--streams", help="private time/altitude/latlng streams (fetch_streams_private.py), for the rituals")
+    ap.add_argument("--sorsi", help="read-only clone of the Sorsi e Bocconi repo, for the coffee-stop ritual")
     a = ap.parse_args()
 
     cfg_path = os.path.abspath(a.config)
@@ -68,6 +71,12 @@ def main():
     site = os.path.abspath(a.site)
     os.makedirs(site, exist_ok=True)
     data_out = os.path.join(site, "data.json")
+    prev_rituals = None
+    if os.path.exists(data_out):
+        try:
+            prev_rituals = json.load(open(data_out)).get("rituals")
+        except Exception:
+            prev_rituals = None
 
     cmd = [sys.executable, os.path.join(HERE, "build_data.py"), "--config", cfg_path, "--out", data_out]
     if a.processed: cmd += ["--processed", os.path.abspath(a.processed)]
@@ -77,6 +86,18 @@ def main():
             sys.exit("set INTERVALS_API_KEY in the environment")
         cmd += ["--athlete", a.athlete]
     run(cmd, cwd=os.path.dirname(cfg_path))
+
+    if cfg.get("rituals") and a.geo and a.streams:
+        cmd = [sys.executable, os.path.join(HERE, "build_rituals.py"), "--config", cfg_path, "--data", data_out,
+               "--geo", os.path.abspath(a.geo), "--streams", os.path.abspath(a.streams)]
+        if a.sorsi:
+            cmd += ["--sorsi", os.path.abspath(a.sorsi)]
+        run(cmd)
+    elif cfg.get("rituals"):
+        print("rituals: --geo/--streams not given, keeping existing data.rituals if present", file=sys.stderr)
+        if prev_rituals:
+            d = json.load(open(data_out)); d["rituals"] = prev_rituals
+            json.dump(d, open(data_out, "w"), separators=(",", ":"), ensure_ascii=False)
 
     prepare_photos(cfg, os.path.dirname(cfg_path), a.photos, site)
 
@@ -92,7 +113,7 @@ def main():
             run(cmd)
         finally:
             srv.shutdown()
-        files = [os.path.join(site, f"story-{n}.mp4") for n in range(1, 6)]
+        files = [os.path.join(site, f"story-{n}.mp4") for n in range(1, 7)]
         if all(os.path.exists(f) for f in files):
             with zipfile.ZipFile(os.path.join(site, "stories.zip"), "w", zipfile.ZIP_STORED) as z:
                 for f in files:

@@ -46,3 +46,17 @@ Needs Python 3 with Pillow, Node 20+, Google Chrome and ffmpeg.
 - Excluded activity and photo ids never enter the output.
 - The medal is deterministic: the same `data.json` gives the same PNG, byte for byte.
 - No API key or secret is written to any file.
+
+## v3.1 additions
+
+- Medal: all tracks are drawn in one square, each with the same per-track normalisation as the GPS journey screen. The cumulative overlay is engraved into a square plate in the gold disc; overlaps are cut deeper and glow hotter.
+- Rituals (story 6 and the rituals screen): `build_geo.py` saves privacy-trimmed geographic tracks, `fetch_streams_private.py` saves time/altitude/longitude streams, and `build_rituals.py` counts ordered climb passes and reads the Sorsi e Bocconi archive. These private files stay outside `site/`.
+
+```bash
+python3 pipeline/build_geo.py --config pipeline/config.micmer.json --athlete 0 --out data/geo_tracks_private.json
+python3 pipeline/fetch_streams_private.py data/geo_tracks_private.json data/streams_private.json
+python3 pipeline/build.py --config pipeline/config.micmer.json --processed data/processed_tracks.json \
+  --geo data/geo_tracks_private.json --streams data/streams_private.json --sorsi ../sorsi
+```
+
+Climb rules live in `config.<name>.json` under `rituals.climbs` (bottom point, top point, tolerances, minimum altitude gain, optional continuation point).

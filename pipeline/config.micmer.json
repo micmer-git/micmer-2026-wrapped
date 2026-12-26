@@ -210,5 +210,48 @@
   "medal": {
     "metal": "gold"
   },
-  "footer": "made from my Strava/Intervals data"
+  "footer": "made from my Strava/Intervals data",
+  "rituals": {
+    "climbs": [
+      {
+        "name": "Gazzaniga → Orezzo",
+        "sub": "The Ganda climb",
+        "bottom": [
+          45.7966425,
+          9.8349553
+        ],
+        "top": [
+          45.8057333,
+          9.8235662
+        ],
+        "tolBottom": 350,
+        "tolTop": 300,
+        "minGain": 150,
+        "continueTo": {
+          "label": "Ganda",
+          "point": [
+            45.7926439,
+            9.798636
+          ],
+          "tol": 300,
+          "minGain": 150
+        }
+      },
+      {
+        "name": "San Vigilio",
+        "sub": "From Colle Aperto, Città Alta",
+        "bottom": [
+          45.7064901,
+          9.6574582
+        ],
+        "top": [
+          45.7082946,
+          9.6501923
+        ],
+        "tolBottom": 250,
+        "tolTop": 250,
+        "minGain": 70
+      }
+    ]
+  }
 }
