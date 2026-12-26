@@ -1,1092 +1,714 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#060d1c" />
-  <title>micmer — 2026 Wrapped</title>
-  <meta name="description" content="Michele Merelli (micmer) 2026 Strava Wrapped: 424 activities, 14,892 km, 385 GPS tracks morphed chronologically." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg: #060d1c;
-      --bg-glow: #0c1f44;
-      --blue: #3b82f6;
-      --sky: #7dd3fc;
-      --ice: #e0f2fe;
-      --white: #f8fafc;
-      --muted: #94a3b8;
-      --line: rgba(148, 163, 184, 0.16);
-    }
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#050b18" />
+<title>micmer — 2026 Wrapped</title>
+<meta name="description" content="Michele Merelli (micmer), 2026 Wrapped: every GPS track of the year drawn in order, slowing down on 20 key days." />
+<link rel="preload" href="fonts/Anton-Regular.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="fonts/Roboto-Variable.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="fonts/DMMono-Light.woff2" as="font" type="font/woff2" crossorigin />
+<style>
+  @font-face { font-family: "Anton"; src: url("fonts/Anton-Regular.woff2") format("woff2"); font-weight: 400; font-display: block; }
+  @font-face { font-family: "Roboto"; src: url("fonts/Roboto-Variable.woff2") format("woff2"); font-weight: 100 900; font-stretch: 75% 100%; font-display: block; }
+  @font-face { font-family: "DM Mono"; src: url("fonts/DMMono-Light.woff2") format("woff2"); font-weight: 300; font-display: block; }
+  @font-face { font-family: "DM Mono"; src: url("fonts/DMMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: block; }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #050b18;
+    --white: #f4f8ff;
+    --ice: #dbeafe;
+    --sky: #7dd3fc;
+    --blue: #3b82f6;
+    --muted: #8fa6c6;
+    --hair: rgba(147, 197, 253, 0.18);
+    --display: "Anton", "Roboto", Impact, sans-serif;
+    --text: "Roboto", -apple-system, BlinkMacSystemFont, sans-serif;
+    --mono: "DM Mono", ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; background: var(--bg); color: var(--white); font-family: var(--text); overflow: hidden; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  a { color: inherit; }
 
-    html, body {
-      width: 100%;
-      height: 100%;
-      background: var(--bg);
-      color: var(--white);
-      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
-      overflow: hidden;
-      user-select: none;
-      -webkit-font-smoothing: antialiased;
-    }
+  .app {
+    position: relative;
+    width: 100%;
+    height: 100dvh;
+    max-width: 520px;
+    margin: 0 auto;
+    overflow: hidden;
+    background: radial-gradient(ellipse 90% 60% at 50% 40%, #0b1d40 0%, var(--bg) 72%);
+    user-select: none;
+  }
+  .photos, .photo { position: absolute; inset: 0; }
+  .photos { z-index: 1; pointer-events: none; }
+  .photo { opacity: 0; overflow: hidden; will-change: opacity; }
+  .photo img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; filter: saturate(0.92) contrast(1.02); }
+  .photo::after {
+    content: "";
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(180deg, rgba(5,11,24,0.78) 0%, rgba(5,11,24,0.28) 26%, rgba(5,11,24,0.22) 48%, rgba(5,11,24,0.82) 78%, rgba(5,11,24,0.96) 100%),
+      rgba(8, 22, 52, 0.22);
+  }
+  canvas#stage { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; display: block; pointer-events: none; }
 
-    .app {
-      position: relative;
-      width: 100%;
-      height: 100dvh;
-      max-width: 520px;
-      margin: 0 auto;
-      overflow: hidden;
-      background: radial-gradient(ellipse 80% 60% at 50% 42%, var(--bg-glow) 0%, var(--bg) 72%);
-    }
+  .layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; will-change: opacity; }
+  .mono { font-family: var(--mono); font-weight: 300; letter-spacing: 0.16em; text-transform: uppercase; }
+  .display { font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: 0.005em; line-height: 0.86; }
 
-    canvas#stage {
-      position: absolute;
-      inset: 0;
-      z-index: 10;
-      width: 100%;
-      height: 100%;
-      display: block;
-      pointer-events: none;
-    }
+  /* top line */
+  .top { position: absolute; z-index: 6; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: baseline;
+         padding: calc(env(safe-area-inset-top, 0px) + 20px) 24px 0; font-size: 11px; color: var(--sky); pointer-events: none; }
+  .top .r { color: var(--ice); }
 
-    /* Subtle top bar */
-    .topbar {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 20;
-      padding: calc(env(safe-area-inset-top, 12px) + 14px) 22px 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      pointer-events: none;
-    }
+  /* intro */
+  .intro { display: flex; flex-direction: column; justify-content: flex-end; padding: 0 24px calc(env(safe-area-inset-bottom, 0px) + 118px); }
+  .intro .kicker { font-size: 12px; color: var(--sky); margin-bottom: 10px; }
+  .intro .year { font-size: clamp(128px, 40vw, 196px); color: var(--white); }
+  .intro .sub { margin-top: 14px; font-size: clamp(22px, 6.4vw, 30px); color: var(--ice); }
+  .intro .meta { margin-top: 16px; font-size: 12px; color: var(--muted); line-height: 1.7; }
 
-    .brand {
-      font-size: 13px;
-      font-weight: 500;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--sky);
-      opacity: 0.9;
-    }
+  /* day date (ordinary days) */
+  .day { display: flex; flex-direction: column; justify-content: flex-end; padding: 0 24px calc(env(safe-area-inset-bottom, 0px) + 112px); }
+  .day .d { font-size: clamp(64px, 20vw, 92px); color: rgba(244, 248, 255, 0.94); }
+  .day .s { margin-top: 10px; font-size: 11px; color: var(--sky); }
 
-    .date-pill {
-      font-size: 13px;
-      font-weight: 400;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--white);
-      font-variant-numeric: tabular-nums;
-      opacity: 0.9;
-    }
+  /* highlight */
+  .hl { display: flex; flex-direction: column; justify-content: space-between;
+        padding: calc(env(safe-area-inset-top, 0px) + 58px) 24px calc(env(safe-area-inset-bottom, 0px) + 112px); }
+  .hl .date { font-size: clamp(92px, 28vw, 128px); color: var(--white); text-shadow: 0 2px 30px rgba(5,11,24,0.45); }
+  .hl .idx { margin-top: 12px; font-size: 11px; color: var(--sky); }
+  .hl .bottom { }
+  .hl .title { font-family: var(--text); font-weight: 600; font-stretch: 92%; font-size: clamp(30px, 8.6vw, 40px); line-height: 1.02; letter-spacing: -0.02em; color: var(--white); text-wrap: balance; }
+  .hl .stats { margin-top: 14px; font-size: 12.5px; color: var(--ice); line-height: 1.6; }
+  .hl .stats b { font-weight: 400; color: var(--white); }
 
-    .sport-tag {
-      display: inline-block;
-      margin-left: 8px;
-      font-size: 11px;
-      letter-spacing: 0.08em;
-      color: var(--muted);
-    }
+  /* bottom hud */
+  .hud { position: absolute; z-index: 7; left: 0; right: 0; bottom: 0; padding: 0 24px calc(env(safe-area-inset-bottom, 0px) + 14px); }
+  .totals { display: flex; gap: 22px; align-items: baseline; font-family: var(--mono); font-weight: 300; font-size: 12px; color: var(--muted); letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+  .totals b { font-weight: 400; color: var(--white); font-size: 14px; }
+  .rail { position: relative; height: 18px; margin-top: 6px; cursor: pointer; touch-action: none; }
+  .rail::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 1px; background: rgba(147,197,253,0.22); }
+  .rail .fill { position: absolute; left: 0; top: 8px; height: 1px; width: 0; background: var(--sky); }
+  .rail .tick { position: absolute; top: 5px; width: 1px; height: 7px; background: rgba(125,211,252,0.55); transform: translateX(-50%); }
+  .rail .tick.on { background: var(--white); }
+  .ctrls { display: flex; justify-content: space-between; align-items: center; margin-top: 2px; }
+  .ctrls .grp { display: flex; gap: 18px; }
+  .ctrls button, .ctrls a.lnk { font-family: var(--mono); font-weight: 400; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); padding: 8px 0; text-decoration: none; }
+  .ctrls button:hover, .ctrls a.lnk:hover { color: var(--white); }
+  .ctrls .dl { color: var(--sky); }
 
-    /* Intro overlay */
-    .intro {
-      position: absolute;
-      inset: 0;
-      z-index: 15;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      padding: 32px;
-      pointer-events: none;
-      transition: opacity 0.7s ease, transform 0.7s ease;
-    }
+  .paused { position: absolute; z-index: 8; top: calc(env(safe-area-inset-top, 0px) + 52px); left: 24px; font-size: 11px; color: var(--sky); opacity: 0; transition: opacity .6s ease; pointer-events: none; }
+  .paused.show { opacity: 1; }
 
-    .intro.hidden {
-      opacity: 0;
-      visibility: hidden;
-      transform: translateY(-10px);
-    }
+  /* summary */
+  .summary { position: absolute; inset: 0; z-index: 9; opacity: 0; pointer-events: none; overflow-y: auto;
+             padding: calc(env(safe-area-inset-top, 0px) + 58px) 24px calc(env(safe-area-inset-bottom, 0px) + 24px);
+             display: flex; flex-direction: column; justify-content: space-between;
+             background: linear-gradient(180deg, rgba(5,11,24,0.55) 0%, rgba(5,11,24,0.86) 45%, rgba(5,11,24,0.94) 100%); }
+  .summary.show { pointer-events: auto; }
+  .summary .kicker { font-size: 11px; color: var(--sky); }
+  .summary .big { margin-top: 10px; font-size: clamp(104px, 31vw, 150px); color: var(--white); }
+  .summary .big small { font-family: var(--mono); font-weight: 300; font-size: 16px; letter-spacing: 0.16em; margin-left: 10px; color: var(--sky); vertical-align: baseline; }
+  .summary .line { margin-top: 14px; font-size: 11px; letter-spacing: 0.1em; color: var(--ice); line-height: 1.8; }
+  .sports { margin-top: 26px; }
+  .sport { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--hair); }
+  .sport:last-child { border-bottom: 1px solid var(--hair); }
+  .sport .n { font-family: var(--text); font-weight: 500; font-size: 16px; color: var(--white); }
+  .sport .n em { font-style: normal; font-family: var(--mono); font-weight: 300; font-size: 11px; color: var(--muted); margin-left: 8px; letter-spacing: 0.08em; }
+  .sport .v { font-family: var(--mono); font-weight: 300; font-size: 13px; color: var(--ice); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+  .sport .v b { font-weight: 400; color: var(--white); }
+  .top { transition: opacity 1.2s ease; }
+  .note { margin-top: 16px; font-size: 10.5px; color: var(--muted); line-height: 1.7; letter-spacing: 0.06em; }
+  .actions { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+  .actions a.story { font-family: var(--mono); font-weight: 400; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: #050b18; background: var(--sky); padding: 13px 20px; border-radius: 999px; text-decoration: none; }
+  .actions button { font-family: var(--mono); font-weight: 400; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ice); padding: 12px 0; }
+  .actions .hint { flex-basis: 100%; font-size: 10.5px; color: var(--muted); letter-spacing: 0.06em; }
 
-    .intro.instant-hide {
-      display: none;
-    }
-
-    .intro-year {
-      font-size: clamp(56px, 16vw, 76px);
-      font-weight: 300;
-      letter-spacing: -0.03em;
-      line-height: 1;
-      color: var(--white);
-    }
-
-    .intro-sub {
-      margin-top: 10px;
-      font-size: 14px;
-      font-weight: 400;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--sky);
-    }
-
-    .intro-meta {
-      margin-top: 18px;
-      font-size: 13px;
-      color: var(--muted);
-      letter-spacing: 0.04em;
-    }
-
-    /* Key activity photo + caption overlay */
-    .key-layer {
-      position: absolute;
-      inset: 0;
-      z-index: 12;
-      pointer-events: none;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      padding: 0 22px calc(env(safe-area-inset-bottom, 12px) + 112px);
-      opacity: 0;
-      transition: opacity 0.55s ease;
-    }
-
-    .key-layer.visible {
-      opacity: 1;
-    }
-
-    .key-photo-wrap {
-      position: absolute;
-      inset: 0;
-      z-index: 5;
-      overflow: hidden;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.65s ease;
-    }
-
-    .key-photo-wrap.visible {
-      opacity: 1;
-    }
-
-    .key-photo {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center;
-      filter: brightness(0.58) saturate(1.05);
-      transform: scale(1.02);
-      transition: transform 3.8s ease-out;
-    }
-
-    .key-photo-wrap.visible .key-photo {
-      transform: scale(1.0);
-    }
-
-    .key-scrim {
-      position: absolute;
-      inset: 0;
-      background:
-        linear-gradient(180deg, rgba(6,13,28,0.72) 0%, rgba(6,13,28,0.18) 36%, rgba(6,13,28,0.52) 68%, rgba(6,13,28,0.92) 100%);
-    }
-
-    .key-caption {
-      position: relative;
-      z-index: 2;
-      transform: translateY(10px);
-      transition: transform 0.55s ease;
-    }
-
-    .key-layer.visible .key-caption {
-      transform: translateY(0);
-    }
-
-    .key-over {
-      font-size: 11px;
-      font-weight: 500;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--sky);
-      margin-bottom: 6px;
-    }
-
-    .key-title {
-      font-size: clamp(24px, 6.8vw, 32px);
-      font-weight: 500;
-      letter-spacing: -0.02em;
-      line-height: 1.15;
-      color: var(--white);
-    }
-
-    .key-stats {
-      margin-top: 8px;
-      font-size: 15px;
-      font-weight: 300;
-      color: var(--ice);
-      letter-spacing: 0.02em;
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* Bottom HUD: running totals + progress + minimal controls */
-    .hud {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 25;
-      padding: 10px 22px calc(env(safe-area-inset-bottom, 12px) + 14px);
-      background: linear-gradient(180deg, rgba(6,13,28,0) 0%, rgba(6,13,28,0.86) 60%);
-    }
-
-    .counters {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      margin-bottom: 10px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .counter-val {
-      font-size: 16px;
-      font-weight: 500;
-      color: var(--white);
-    }
-
-    .counter-lbl {
-      font-size: 11px;
-      font-weight: 400;
-      color: var(--muted);
-      margin-left: 4px;
-      letter-spacing: 0.04em;
-    }
-
-    .progress-track {
-      position: relative;
-      height: 14px;
-      display: flex;
-      align-items: center;
-      cursor: pointer;
-    }
-
-    .progress-rail {
-      position: relative;
-      width: 100%;
-      height: 2px;
-      background: rgba(148, 163, 184, 0.24);
-      border-radius: 2px;
-    }
-
-    .progress-fill {
-      position: absolute;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      width: 0%;
-      background: linear-gradient(90deg, var(--blue), var(--sky));
-      border-radius: 2px;
-    }
-
-    .key-dot {
-      position: absolute;
-      top: 50%;
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: rgba(125, 211, 252, 0.55);
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-    }
-
-    .key-dot.passed {
-      background: var(--white);
-    }
-
-    .controls {
-      margin-top: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .ctrl-group {
-      display: flex;
-      gap: 14px;
-      align-items: center;
-    }
-
-    button.ctrl {
-      background: none;
-      border: none;
-      color: var(--muted);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 500;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      padding: 4px 2px;
-      cursor: pointer;
-      transition: color 0.2s;
-    }
-
-    button.ctrl:hover, button.ctrl:active {
-      color: var(--white);
-    }
-
-    .pause-badge {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      z-index: 30;
-      font-size: 12px;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--sky);
-      background: rgba(6, 13, 28, 0.75);
-      border: 1px solid rgba(125, 211, 252, 0.28);
-      padding: 8px 16px;
-      border-radius: 999px;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.25s ease;
-    }
-
-    .pause-badge.show {
-      opacity: 1;
-    }
-
-    /* Summary overlay */
-    .summary {
-      position: absolute;
-      inset: 0;
-      z-index: 40;
-      background: rgba(6, 13, 28, 0.90);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      padding: calc(env(safe-area-inset-top, 12px) + 28px) 24px calc(env(safe-area-inset-bottom, 12px) + 24px);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      overflow-y: auto;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.65s ease;
-    }
-
-    .summary.visible {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .sum-kicker {
-      font-size: 12px;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--sky);
-    }
-
-    .sum-headline {
-      margin-top: 8px;
-      font-size: clamp(36px, 11vw, 48px);
-      font-weight: 300;
-      letter-spacing: -0.03em;
-      line-height: 1.05;
-      color: var(--white);
-    }
-
-    .sum-headline span {
-      font-size: 18px;
-      font-weight: 400;
-      color: var(--sky);
-      margin-left: 6px;
-    }
-
-    .sum-sub {
-      margin-top: 10px;
-      font-size: 14px;
-      color: var(--muted);
-      line-height: 1.5;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .sport-list {
-      margin-top: 26px;
-      border-top: 1px solid var(--line);
-    }
-
-    .sport-row {
-      display: grid;
-      grid-template-columns: 1.3fr 0.7fr 1fr 0.9fr;
-      align-items: baseline;
-      padding: 11px 0;
-      border-bottom: 1px solid var(--line);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .sport-name {
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--white);
-    }
-
-    .sport-cnt {
-      font-size: 12px;
-      color: var(--muted);
-      text-align: right;
-    }
-
-    .sport-km {
-      font-size: 14px;
-      font-weight: 400;
-      color: var(--ice);
-      text-align: right;
-    }
-
-    .sport-hr {
-      font-size: 12px;
-      color: var(--muted);
-      text-align: right;
-    }
-
-    .sum-note {
-      margin-top: 18px;
-      font-size: 12px;
-      color: var(--muted);
-      line-height: 1.5;
-    }
-
-    .sum-actions {
-      margin-top: 22px;
-      display: flex;
-      gap: 12px;
-    }
-
-    .btn-primary {
-      flex: 1;
-      background: var(--blue);
-      color: var(--white);
-      border: none;
-      border-radius: 999px;
-      padding: 13px 18px;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 500;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      cursor: pointer;
-    }
-
-    .btn-ghost {
-      background: transparent;
-      color: var(--sky);
-      border: 1px solid rgba(125, 211, 252, 0.35);
-      border-radius: 999px;
-      padding: 13px 18px;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 500;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      cursor: pointer;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .key-photo, .key-layer, .key-caption, .intro, .summary {
-        transition: none !important;
-      }
-    }
-  </style>
+  /* story (9:16 render) */
+  body.story .app { max-width: none; width: 100vw; height: 100vh; }
+  body.story .hud, body.story .paused { display: none; }
+  body.story .top { padding: 96px 84px 0; font-size: 26px; }
+  body.story .intro { padding: 0 84px 250px; }
+  body.story .intro .kicker { font-size: 28px; margin-bottom: 26px; }
+  body.story .intro .year { font-size: 470px; }
+  body.story .intro .sub { font-size: 76px; margin-top: 34px; }
+  body.story .intro .meta { font-size: 28px; margin-top: 36px; }
+  body.story .day { padding: 0 84px 230px; }
+  body.story .day .d { font-size: 210px; }
+  body.story .day .s { font-size: 26px; margin-top: 24px; }
+  body.story .hl { padding: 190px 84px 250px; }
+  body.story .hl .date { font-size: 300px; }
+  body.story .hl .idx { font-size: 26px; margin-top: 30px; }
+  body.story .hl .title { font-size: 92px; }
+  body.story .hl .stats { font-size: 30px; margin-top: 32px; }
+  body.story .storytotals { position: absolute; z-index: 6; left: 84px; right: 84px; bottom: 150px; display: flex; gap: 54px; font-family: var(--mono); font-weight: 300; font-size: 28px; color: var(--muted); letter-spacing: 0.06em; }
+  body.story .storytotals b { font-weight: 400; color: var(--white); font-size: 32px; }
+  body.story .summary { padding: 190px 84px 170px; }
+  body.story .summary .kicker { font-size: 26px; }
+  body.story .summary .big { font-size: 330px; margin-top: 26px; }
+  body.story .summary .big small { font-size: 38px; margin-left: 24px; }
+  body.story .summary .line { font-size: 29px; margin-top: 34px; }
+  body.story .sports { margin-top: 64px; }
+  body.story .sport { padding: 24px 0; }
+  body.story .sport .n { font-size: 42px; }
+  body.story .sport .n em { font-size: 26px; margin-left: 18px; }
+  body.story .sport .v { font-size: 32px; }
+  body.story .note { font-size: 24px; margin-top: 40px; }
+  body.story .actions { display: none; }
+  .storytotals { display: none; }
+  body.story .storytotals { display: flex; }
+</style>
 </head>
 <body>
-  <main class="app" id="app">
-    <div class="key-photo-wrap" id="keyPhotoWrap">
-      <img class="key-photo" id="keyPhoto" alt="" />
-      <div class="key-scrim"></div>
+<main class="app" id="app">
+  <div class="photos" id="photos"></div>
+  <canvas id="stage" aria-label="GPS tracks of 2026 drawn one after another"></canvas>
+
+  <div class="top mono"><span>micmer · 2026 wrapped</span><span class="r" id="topRight"></span></div>
+
+  <section class="layer intro" id="intro">
+    <div>
+      <div class="kicker mono">A year in motion</div>
+      <div class="year display">2026</div>
+      <div class="sub display">Every track, in order</div>
+      <div class="meta mono" id="introMeta"></div>
     </div>
+  </section>
 
-    <canvas id="stage" aria-label="Animated GPS tracks of Michele Merelli's 2026 activities"></canvas>
+  <section class="layer day" id="day">
+    <div>
+      <div class="d display" id="dayDate"></div>
+      <div class="s mono" id="daySport"></div>
+    </div>
+  </section>
 
-    <header class="topbar">
-      <div class="brand">micmer · 2026</div>
-      <div class="date-pill"><span id="dateText">JAN 01</span><span class="sport-tag" id="sportTag"></span></div>
-    </header>
+  <section class="layer hl" id="hl">
+    <div>
+      <div class="date display" id="hlDate"></div>
+      <div class="idx mono" id="hlIdx"></div>
+    </div>
+    <div class="bottom">
+      <div class="title" id="hlTitle"></div>
+      <div class="stats mono" id="hlStats"></div>
+    </div>
+  </section>
 
-    <section class="intro" id="intro">
-      <div class="intro-year">2026</div>
-      <div class="intro-sub">micmer · Strava Wrapped</div>
-      <div class="intro-meta" id="introMeta">Loading 385 GPS tracks…</div>
-    </section>
+  <div class="paused mono" id="paused">Paused</div>
+  <div class="storytotals" id="storyTotals"></div>
 
-    <section class="key-layer" id="keyLayer" aria-live="polite">
-      <div class="key-caption">
-        <div class="key-over" id="keyOver"></div>
-        <h1 class="key-title" id="keyTitle"></h1>
-        <div class="key-stats" id="keyStats"></div>
+  <footer class="hud" id="hud">
+    <div class="totals" id="totals"></div>
+    <div class="rail" id="rail" title="Move through the year"><div class="fill" id="railFill"></div></div>
+    <div class="ctrls">
+      <div class="grp">
+        <button type="button" id="btnPrev" aria-label="Previous highlight">← Prev</button>
+        <button type="button" id="btnNext" aria-label="Next highlight">Next →</button>
       </div>
-    </section>
-
-    <div class="pause-badge" id="pauseBadge">Paused</div>
-
-    <footer class="hud" id="hud">
-      <div class="counters">
-        <div><span class="counter-val" id="cKm">0</span><span class="counter-lbl">km</span></div>
-        <div><span class="counter-val" id="cHr">0</span><span class="counter-lbl">h</span></div>
-        <div><span class="counter-val" id="cN">0</span><span class="counter-lbl">activities</span></div>
+      <div class="grp">
+        <a class="lnk dl" id="btnDl" href="micmer-2026-wrapped-story.mp4" download="micmer-2026-wrapped-story.mp4">↓ Story</a>
+        <button type="button" id="btnReplay">Replay</button>
       </div>
-      <div class="progress-track" id="progressTrack" title="Scrub year">
-        <div class="progress-rail" id="progressRail">
-          <div class="progress-fill" id="progressFill"></div>
-        </div>
-      </div>
-      <div class="controls">
-        <div class="ctrl-group">
-          <button class="ctrl" id="btnPrev" type="button">← Prev</button>
-          <button class="ctrl" id="btnNext" type="button">Next →</button>
-        </div>
-        <div class="ctrl-group">
-          <button class="ctrl" id="btnSummary" type="button">Summary</button>
-          <button class="ctrl" id="btnReplay" type="button">Replay</button>
-        </div>
-      </div>
-    </footer>
+    </div>
+  </footer>
 
-    <section class="summary" id="summary" aria-label="2026 Year Summary">
-      <div>
-        <div class="sum-kicker">micmer · 2026 Wrapped</div>
-        <div class="sum-headline" id="sumKm">14,892<span>km</span></div>
-        <div class="sum-sub" id="sumSub"></div>
-        <div class="sport-list" id="sportList"></div>
-        <div class="sum-note">
-          Every 2026 GPS track morphed chronologically (first &amp; last 500 m trimmed for privacy). Data from Intervals.icu &amp; Strava, Jan 1 – Dec 25, 2026.
-        </div>
-      </div>
-      <div class="sum-actions">
-        <button class="btn-primary" id="btnSumReplay" type="button">Replay 2026</button>
-        <button class="btn-ghost" id="btnSumHighlights" type="button">20 Key Moments</button>
-      </div>
-    </section>
-  </main>
+  <section class="summary" id="summary" aria-label="2026 summary">
+    <div>
+      <div class="kicker mono">micmer · 2026 wrapped</div>
+      <div class="big display" id="sumKm"></div>
+      <div class="line mono" id="sumLine"></div>
+      <div class="sports" id="sports"></div>
+      <div class="note mono">Jan 1 – Dec 25, 2026 · Intervals.icu &amp; Strava · first and last 500 m of every track trimmed</div>
+    </div>
+    <div class="actions">
+      <a class="story" href="micmer-2026-wrapped-story.mp4" download="micmer-2026-wrapped-story.mp4">↓ Download Story</a>
+      <button type="button" id="btnSumReplay">Replay</button>
+      <div class="hint mono" id="storyHint">9:16 video for Instagram Stories</div>
+    </div>
+  </section>
+</main>
 
-  <script>
-    (() => {
-      const N = 96;
-      const MONTHS = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
-      const SPORT_LABELS = {
-        Ride: "Cycling",
-        Run: "Running",
-        VirtualRide: "Virtual Ride",
-        BackcountrySki: "Skimo",
-        Hike: "Hiking",
-        Swim: "Swimming",
-        OpenWaterSwim: "Open Water",
-        AlpineSki: "Alpine Ski"
-      };
+<script>
+(() => {
+  const N = 96;
+  const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const SPORT = { Ride: "Ride", Run: "Run", VirtualRide: "Virtual ride", BackcountrySki: "Skimo", Hike: "Hike", Swim: "Swim", OpenWaterSwim: "Open water swim", AlpineSki: "Alpine ski" };
+  const SPORT_SUM = { Ride: "Cycling", Run: "Running", VirtualRide: "Virtual rides", BackcountrySki: "Skimo", Hike: "Hiking", Swim: "Swimming", AlpineSki: "Alpine ski" };
 
-      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const params = new URLSearchParams(location.search);
+  const STORY = params.has("story");
+  const CAPTURE = params.has("capture");
+  if (STORY) document.body.classList.add("story");
+  const REDUCED = !STORY && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      const canvas = document.getElementById("stage");
-      const ctx = canvas.getContext("2d");
-      const appEl = document.getElementById("app");
-      const introEl = document.getElementById("intro");
-      const introMetaEl = document.getElementById("introMeta");
-      const dateTextEl = document.getElementById("dateText");
-      const sportTagEl = document.getElementById("sportTag");
-      const keyLayerEl = document.getElementById("keyLayer");
-      const keyPhotoWrapEl = document.getElementById("keyPhotoWrap");
-      const keyPhotoEl = document.getElementById("keyPhoto");
-      const keyOverEl = document.getElementById("keyOver");
-      const keyTitleEl = document.getElementById("keyTitle");
-      const keyStatsEl = document.getElementById("keyStats");
-      const pauseBadgeEl = document.getElementById("pauseBadge");
-      const cKmEl = document.getElementById("cKm");
-      const cHrEl = document.getElementById("cHr");
-      const cNEl = document.getElementById("cN");
-      const progressTrackEl = document.getElementById("progressTrack");
-      const progressRailEl = document.getElementById("progressRail");
-      const progressFillEl = document.getElementById("progressFill");
-      const summaryEl = document.getElementById("summary");
-      const sumKmEl = document.getElementById("sumKm");
-      const sumSubEl = document.getElementById("sumSub");
-      const sportListEl = document.getElementById("sportList");
+  // Timing profiles (ms)
+  const P = STORY ? {
+    intro: 1500, introFade: 600,
+    ordDraw: 30, ordFade: 56,
+    keyDraw: 1350, keyFade: 450, photoIn: 550, photoOut: 650, textIn: 500, textOut: 550,
+    outro: 800, sumIn: 900
+  } : {
+    intro: 2800, introFade: 1100,
+    ordDraw: 230, ordFade: 320,
+    keyDraw: 4600, keyFade: 1300, photoIn: 1400, photoOut: 1500, textIn: 1100, textOut: 1200,
+    outro: 1600, sumIn: 1500
+  };
 
-      let W = 0, H = 0, DPR = 1;
-      let data = null;
-      let items = [];
-      let keyIndices = [];
-      let keyDotEls = [];
-      let preloaded = new Map();
+  const app = document.getElementById("app");
+  const canvas = document.getElementById("stage");
+  const ctx = canvas.getContext("2d");
+  const photosEl = document.getElementById("photos");
+  const introEl = document.getElementById("intro");
+  const dayEl = document.getElementById("day");
+  const hlEl = document.getElementById("hl");
+  const summaryEl = document.getElementById("summary");
+  const pausedEl = document.getElementById("paused");
+  const topRight = document.getElementById("topRight");
+  const totalsEl = document.getElementById("totals");
+  const storyTotals = document.getElementById("storyTotals");
+  const railEl = document.getElementById("rail");
+  const railFill = document.getElementById("railFill");
 
-      // State machine: "intro" | "fast" | "key" | "outro" | "summary"
-      let mode = "intro";
-      let paused = false;
-      let idx = 0;
-      let prevPts = null;
-      let modeTime = 0;
-      let totalTime = 0;
-      let lastTs = 0;
+  let W = 0, H = 0, DPR = 1;
+  const residue = document.createElement("canvas");
+  const rctx = residue.getContext("2d");
+  let residueCount = 0; // tracks deposited
 
-      const INTRO_MS = 1400;
-      const FAST_MS = 62;
-      const KEY_MORPH_MS = 520;
-      const KEY_HOLD_MS = 3400;
-      const OUTRO_MS = 1200;
+  let data = null, items = [], keys = [];
+  let photoEls = {};
 
-      function resize() {
-        const rect = appEl.getBoundingClientRect();
-        W = rect.width;
-        H = rect.height;
-        DPR = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.round(W * DPR);
-        canvas.height = Math.round(H * DPR);
-        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // timeline
+  let segs = [];       // {i, start, draw, fade, end, key}
+  let T_TRACKS_END = 0, T_SUM = 0, T_END = 0;
+  let keyTimes = [];   // start time of each key segment
+
+  let clock = 0;
+  let playing = !CAPTURE;
+  let paused = false;
+  let lastTs = 0;
+  let started = false;
+
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const easeOut = t => 1 - Math.pow(1 - t, 3);
+  const easeInOut = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const easeOutQuint = t => 1 - Math.pow(1 - t, 5);
+  const fmtNum = n => Math.round(n).toLocaleString("en-US");
+  function fmtDur(sec) {
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.floor(sec % 60);
+    return h > 0 ? h + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0") : m + ":" + String(s).padStart(2, "0");
+  }
+  function fmtDate(iso) { return MONTHS[+iso.slice(5, 7) - 1] + " " + iso.slice(8, 10); }
+
+  function resize() {
+    const r = app.getBoundingClientRect();
+    W = Math.round(r.width); H = Math.round(r.height);
+    DPR = STORY ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    residue.width = canvas.width; residue.height = canvas.height;
+    residueCount = 0;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+
+  function geom(key) {
+    const s = STORY ? W / 1080 : 1;
+    if (key) return { cx: W * 0.5, cy: H * (STORY ? 0.47 : 0.45), R: Math.min(W * 0.36, H * 0.22) };
+    return { cx: W * 0.5, cy: H * 0.43, R: Math.min(W * 0.38, H * 0.24) };
+  }
+
+  function pathOf(c, pts, g, upto) {
+    const n = Math.max(2, Math.min(N, upto));
+    c.beginPath();
+    for (let i = 0; i < n; i++) {
+      const x = g.cx + (pts[i * 2] / 1000) * g.R;
+      const y = g.cy + (pts[i * 2 + 1] / 1000) * g.R;
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    // partial last segment for smooth drawing
+    if (n < N && upto > n) {
+      const f = upto - n;
+      const x0 = g.cx + (pts[(n - 1) * 2] / 1000) * g.R, y0 = g.cy + (pts[(n - 1) * 2 + 1] / 1000) * g.R;
+      const x1 = g.cx + (pts[n * 2] / 1000) * g.R, y1 = g.cy + (pts[n * 2 + 1] / 1000) * g.R;
+      c.lineTo(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f);
+    }
+  }
+
+  function strokeTrack(c, pts, g, prog, style) {
+    const upto = 1 + prog * (N - 1);
+    c.save();
+    c.lineCap = "round"; c.lineJoin = "round";
+    pathOf(c, pts, g, upto);
+    if (style.glow) {
+      c.shadowColor = style.glow; c.shadowBlur = style.blur || 16;
+    }
+    c.globalAlpha = style.alpha;
+    c.strokeStyle = style.color;
+    c.lineWidth = style.width;
+    c.stroke();
+    if (style.core) {
+      c.shadowBlur = 0;
+      c.strokeStyle = style.core;
+      c.lineWidth = style.width * 0.42;
+      c.stroke();
+    }
+    if (style.head && prog < 1) {
+      const f = upto - Math.floor(upto);
+      const i = Math.min(N - 2, Math.floor(upto) - 1 + (Number.isInteger(upto) ? 0 : 0));
+      let idx = Math.floor(upto);
+      let hx, hy;
+      if (idx >= N) { hx = pts[(N - 1) * 2]; hy = pts[(N - 1) * 2 + 1]; }
+      else {
+        const a = idx - 1, fr = upto - idx;
+        hx = pts[a * 2] + (pts[idx * 2] - pts[a * 2]) * fr;
+        hy = pts[a * 2 + 1] + (pts[idx * 2 + 1] - pts[a * 2 + 1]) * fr;
       }
-      window.addEventListener("resize", resize);
-      resize();
+      c.shadowBlur = 14; c.shadowColor = "#7dd3fc";
+      c.globalAlpha = style.alpha;
+      c.fillStyle = "#ffffff";
+      c.beginPath(); c.arc(g.cx + hx / 1000 * g.R, g.cy + hy / 1000 * g.R, style.width * 1.25, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+  }
 
-      function makeBlob(tSec) {
-        const pts = new Float32Array(N * 2);
-        for (let i = 0; i < N; i++) {
-          const a = (i / N) * Math.PI * 2;
-          const r = 0.62
-            + 0.11 * Math.sin(3 * a + tSec * 1.1)
-            + 0.07 * Math.cos(5 * a - tSec * 0.8)
-            + 0.04 * Math.sin(2 * a + tSec * 0.5);
-          pts[i * 2] = Math.cos(a) * r * 1000;
-          pts[i * 2 + 1] = Math.sin(a) * r * 1000;
-        }
-        return pts;
+  // residue: deposit completed tracks faintly
+  function deposit(i) {
+    const it = items[i];
+    const g = geom(false);
+    rctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    strokeTrack(rctx, it.p, g, 1, { alpha: it.k ? 0.11 : 0.045, color: it.k ? "#bae6fd" : "#60a5fa", width: (STORY ? 2.6 : 1.3) });
+  }
+  function syncResidue(count) {
+    if (count < residueCount) {
+      rctx.setTransform(1, 0, 0, 1, 0, 0);
+      rctx.clearRect(0, 0, residue.width, residue.height);
+      residueCount = 0;
+    }
+    while (residueCount < count) deposit(residueCount++);
+  }
+
+  function buildTimeline() {
+    segs = [];
+    let t = P.intro;
+    items.forEach((it, i) => {
+      const key = !!it.k;
+      const draw = key ? P.keyDraw : P.ordDraw;
+      const fade = key ? P.keyFade : P.ordFade;
+      const start = t;
+      const end = start + draw;          // fully drawn
+      const fadeEnd = end + fade;
+      segs.push({ i, start, draw, fade, end, fadeEnd, key });
+      // next starts drawing as this one begins to fade
+      t = end + (key ? fade * 0.55 : fade * 0.35);
+    });
+    T_TRACKS_END = segs.length ? segs[segs.length - 1].fadeEnd : t;
+    T_SUM = T_TRACKS_END + P.outro;
+    T_END = T_SUM + P.sumIn + (STORY ? 3200 : 0);
+    keyTimes = segs.filter(s => s.key).map(s => s.start);
+  }
+
+  function buildPhotos() {
+    photosEl.innerHTML = "";
+    photoEls = {};
+    items.forEach(it => {
+      if (it.k && it.k.img) {
+        const d = document.createElement("div");
+        d.className = "photo";
+        const img = document.createElement("img");
+        img.src = it.k.img; img.alt = "";
+        img.decoding = "async";
+        d.appendChild(img);
+        photosEl.appendChild(d);
+        photoEls[it.k.i] = { el: d, img };
       }
+    });
+  }
 
-      function easeInOutCubic(t) {
-        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  function buildSummary() {
+    const t = data.totals;
+    document.getElementById("sumKm").innerHTML = fmtNum(t.km) + "<small>KM</small>";
+    document.getElementById("sumLine").innerHTML =
+      [fmtNum(t.activities) + " activities", fmtNum(t.hours) + " hours", "+" + fmtNum(t.elev) + " m", fmtNum(t.activeDays) + " active days"].map(s => '<span style="white-space:nowrap">' + s + '</span>').join(" · ");
+    const sp = document.getElementById("sports");
+    sp.innerHTML = "";
+    for (const s of data.sports) {
+      const row = document.createElement("div");
+      row.className = "sport";
+      row.innerHTML = '<div class="n">' + (SPORT_SUM[s.sport] || s.sport) + '<em>' + s.count + '×</em></div>' +
+        '<div class="v"><b>' + fmtNum(s.km) + '</b> km · ' + s.hours.toFixed(1) + ' h</div>';
+      sp.appendChild(row);
+    }
+    document.getElementById("introMeta").innerHTML =
+      fmtNum(t.activities) + " activities · " + fmtNum(t.km) + " km · " + fmtNum(t.hours) + " h<br>" + fmtNum(data.totals.gpsTracks) + " GPS tracks, Jan 1 – Dec 25";
+  }
+
+  function buildTicks() {
+    railEl.querySelectorAll(".tick").forEach(e => e.remove());
+    segs.forEach((s, j) => {
+      if (!s.key) return;
+      const d = document.createElement("span");
+      d.className = "tick";
+      d.dataset.j = j;
+      d.style.left = ((s.start / T_TRACKS_END) * 100).toFixed(2) + "%";
+      railEl.appendChild(d);
+    });
+  }
+
+  // current index = last segment whose start <= t
+  function currentSeg(t) {
+    let lo = 0, hi = segs.length - 1, ans = -1;
+    while (lo <= hi) {
+      const m = (lo + hi) >> 1;
+      if (segs[m].start <= t) { ans = m; lo = m + 1; } else hi = m - 1;
+    }
+    return ans;
+  }
+
+  let lastDayText = "", lastHlKey = -1, lastTotals = "";
+
+  function render(t) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    if (!items.length) return;
+
+    const inSummary = t >= T_SUM;
+    const cur = currentSeg(t);
+
+    // residue: tracks fully faded
+    let deposited = 0;
+    for (let j = 0; j < segs.length; j++) { if (segs[j].fadeEnd <= t) deposited = j + 1; else break; }
+    if (t >= T_TRACKS_END) deposited = segs.length;
+    syncResidue(deposited);
+
+    // residue alpha: visible during tracks, softer behind photos, present in summary
+    let resAlpha = 1;
+    ctx.save();
+    ctx.globalAlpha = resAlpha;
+    ctx.drawImage(residue, 0, 0, W, H);
+    ctx.restore();
+
+    // intro blob
+    const introA = t < P.intro ? 1 : clamp(1 - (t - P.intro) / P.introFade);
+    if (introA > 0 && t < T_TRACKS_END) {
+      const blob = new Array(N * 2);
+      const tt = t / 1000;
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2;
+        const r = 0.62 + 0.10 * Math.sin(3 * a + tt * 0.7) + 0.06 * Math.cos(5 * a - tt * 0.5);
+        blob[i * 2] = Math.cos(a) * r * 1000;
+        blob[i * 2 + 1] = Math.sin(a) * r * 1000;
       }
+      const g = geom(false);
+      ctx.save(); ctx.beginPath();
+      for (let i = 0; i < N; i++) { const x = g.cx + blob[i*2] / 1000 * g.R, y = g.cy + blob[i*2+1] / 1000 * g.R; if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      ctx.closePath();
+      ctx.globalAlpha = 0.35 * introA; ctx.fillStyle = "rgba(59,130,246,0.35)"; ctx.fill();
+      ctx.globalAlpha = introA; ctx.strokeStyle = "#7dd3fc"; ctx.lineWidth = STORY ? 5 : 2.2;
+      ctx.shadowColor = "rgba(96,165,250,0.6)"; ctx.shadowBlur = 18; ctx.stroke();
+      ctx.restore();
+    }
 
-      function easeOutQuart(t) {
-        return 1 - Math.pow(1 - t, 4);
+    // active + fading tracks
+    const lw = STORY ? 6 : 2.6;
+    for (let j = Math.max(0, deposited); j <= cur && j < segs.length; j++) {
+      const s = segs[j];
+      if (t >= s.fadeEnd) continue;
+      const it = items[s.i];
+      const g = geom(s.key);
+      const prog = easeInOut(clamp((t - s.start) / s.draw));
+      let alpha = 1;
+      if (t > s.end) alpha = 1 - easeInOut(clamp((t - s.end) / s.fade));
+      if (alpha <= 0) continue;
+      if (s.key) {
+        // faint full ghost of the route while drawing
+        if (prog < 1) strokeTrack(ctx, it.p, g, 1, { alpha: 0.16 * alpha, color: "#7dd3fc", width: lw * 0.6 });
+        strokeTrack(ctx, it.p, g, prog, { alpha, color: "#bae6fd", core: "rgba(255,255,255,0.9)", glow: "rgba(125,211,252,0.85)", blur: STORY ? 34 : 18, width: lw * 1.15, head: true });
+      } else {
+        strokeTrack(ctx, it.p, g, prog, { alpha: 0.95 * alpha, color: it.t === "Run" ? "#93c5fd" : "#dbeafe", glow: "rgba(96,165,250,0.55)", blur: STORY ? 22 : 12, width: lw, head: prog < 1 });
       }
+    }
 
-      function fmtDate(iso) {
-        const m = parseInt(iso.slice(5, 7), 10) - 1;
-        const d = iso.slice(8, 10);
-        return MONTHS[m] + " " + d;
+    // outro: residue stays, summary fades in
+    // ---- text layers ----
+    const introTextA = t < P.intro * 0.75 ? easeOut(clamp(t / (P.intro * 0.5))) : introA;
+    introEl.style.opacity = (t < P.intro + P.introFade ? introTextA : 0).toFixed(3);
+
+    // highlight layers
+    let hlAlpha = 0, hlSeg = null, photoA = 0, activePhoto = null;
+    for (let j = 0; j < segs.length; j++) {
+      const s = segs[j];
+      if (!s.key) continue;
+      const it = items[s.i];
+      const inStart = s.start - (s.key ? P.photoIn * 0.6 : 0);
+      if (t < inStart || t > s.fadeEnd + P.photoOut) continue;
+      const aIn = easeInOut(clamp((t - inStart) / P.textIn));
+      const aOut = 1 - easeInOut(clamp((t - s.end) / (s.fade + P.textOut * 0.5)));
+      const a = Math.min(aIn, aOut);
+      if (a > hlAlpha) { hlAlpha = a; hlSeg = s; }
+      if (it.k.img && photoEls[it.k.i]) {
+        const pIn = easeInOut(clamp((t - inStart) / P.photoIn));
+        const pOut = 1 - easeInOut(clamp((t - s.end) / P.photoOut));
+        const pa = Math.min(pIn, pOut);
+        photoEls[it.k.i].el.style.opacity = pa.toFixed(3);
+        if (pa > 0.01) activePhoto = it.k.i;
       }
+    }
+    for (const k in photoEls) { if (+k !== activePhoto) photoEls[k].el.style.opacity = "0"; }
 
-      function fmtDur(sec) {
-        const h = Math.floor(sec / 3600);
-        const m = Math.floor((sec % 3600) / 60);
-        const s = Math.floor(sec % 60);
-        if (h > 0) return h + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
-        return m + ":" + String(s).padStart(2, "0");
+    if (hlSeg) {
+      const it = items[hlSeg.i];
+      if (lastHlKey !== it.k.i) {
+        lastHlKey = it.k.i;
+        document.getElementById("hlDate").textContent = fmtDate(it.d);
+        document.getElementById("hlIdx").textContent = String(it.k.i).padStart(2, "0") + " / 20  ·  " + it.k.place;
+        document.getElementById("hlTitle").textContent = it.k.title;
+        const parts = ["<b>" + it.km.toFixed(1) + "</b> km", "<b>" + fmtDur(it.sec) + "</b>"];
+        if (it.el >= 150) parts.push("<b>+" + fmtNum(it.el) + "</b> m");
+        parts.push(SPORT[it.t] || it.t);
+        document.getElementById("hlStats").innerHTML = parts.join("  ·  ");
       }
+    }
+    hlEl.style.opacity = hlAlpha.toFixed(3);
 
-      function fmtNum(n) {
-        return Math.round(n).toLocaleString("en-US");
+    // ordinary day label
+    let dayA = 0;
+    if (cur >= 0 && t < T_TRACKS_END && !segs[cur].key) {
+      const it = items[segs[cur].i];
+      const txt = fmtDate(it.d);
+      if (txt !== lastDayText) {
+        lastDayText = txt;
+        document.getElementById("dayDate").textContent = txt;
       }
+      document.getElementById("daySport").textContent = SPORT[it.t] || it.t;
+      dayA = 0.92;
+    }
+    // fade day label out near highlights and intro/summary
+    const dayTarget = dayA * (1 - hlAlpha) * (1 - introTextA * (t < P.intro + P.introFade ? 1 : 0));
+    dayShown += (dayTarget - dayShown) * (STORY ? 0.35 : 0.12);
+    if (Math.abs(dayTarget - dayShown) < 0.004) dayShown = dayTarget;
+    dayEl.style.opacity = (t >= T_TRACKS_END ? 0 : dayShown).toFixed(3);
 
-      function sportColor(t) {
-        if (t === "Run") return { stroke: "#60a5fa", glow: "rgba(96,165,250,0.45)", fill: "rgba(59,130,246,0.10)" };
-        if (t === "Ride") return { stroke: "#e0f2fe", glow: "rgba(125,211,252,0.45)", fill: "rgba(125,211,252,0.08)" };
-        return { stroke: "#38bdf8", glow: "rgba(56,189,248,0.50)", fill: "rgba(56,189,248,0.12)" };
-      }
+    // top right + totals
+    const ref = cur >= 0 ? items[segs[cur].i] : null;
+    topRight.textContent = ref && t >= P.intro && t < T_TRACKS_END ? fmtDate(ref.d) : "";
+    let cKm = 0, cHr = 0, cN = 0;
+    if (ref && t >= P.intro) {
+      const s = segs[cur];
+      const prev = cur > 0 ? items[segs[cur - 1].i] : null;
+      const f = easeOut(clamp((t - s.start) / s.draw));
+      cKm = prev ? prev.cKm + (ref.cKm - prev.cKm) * f : ref.cKm * f;
+      cHr = prev ? prev.cHr + (ref.cHr - prev.cHr) * f : ref.cHr * f;
+      cN = prev ? prev.cN + (ref.cN - prev.cN) * f : ref.cN * f;
+    }
+    if (t >= T_TRACKS_END) { cKm = data.totals.km; cHr = data.totals.hours; cN = data.totals.activities; }
+    const tot = "<span><b>" + fmtNum(cKm) + "</b> km</span><span><b>" + fmtNum(cHr) + "</b> h</span><span><b>" + fmtNum(cN) + "</b> activities</span>";
+    if (tot !== lastTotals) { lastTotals = tot; totalsEl.innerHTML = tot; storyTotals.innerHTML = tot; }
+    const hudFade = inSummary ? 0 : 1;
+    document.getElementById("hud").style.opacity = hudFade;
+    storyTotals.style.opacity = inSummary ? 0 : 1;
+    railFill.style.width = (clamp(t / T_TRACKS_END) * 100).toFixed(2) + "%";
+    railEl.querySelectorAll(".tick").forEach(el => el.classList.toggle("on", segs[+el.dataset.j].start <= t));
 
-      function showKeyOverlay(item) {
-        const k = item.k;
-        keyOverEl.textContent =
-          String(k.i).padStart(2, "0") + " / 20 · " + fmtDate(item.d) + " · " + k.place;
-        keyTitleEl.textContent = k.title;
-        const parts = [item.km.toFixed(1) + " km", fmtDur(item.sec)];
-        if (item.el >= 150) parts.push("+" + fmtNum(item.el) + " m");
-        keyStatsEl.textContent = parts.join(" · ");
+    // summary
+    const sumA = easeInOut(clamp((t - T_TRACKS_END - P.outro * 0.3) / P.sumIn));
+    summaryEl.style.opacity = sumA.toFixed(3);
+    document.querySelector(".top").style.opacity = (1 - sumA).toFixed(3);
+    summaryEl.classList.toggle("show", sumA > 0.6);
+  }
+  let dayShown = 0;
 
-        if (k.img) {
-          keyPhotoEl.src = k.img;
-          keyPhotoEl.alt = k.title + " — " + k.place;
-          keyPhotoWrapEl.classList.add("visible");
-        } else {
-          keyPhotoEl.removeAttribute("src");
-          keyPhotoWrapEl.classList.remove("visible");
-        }
-        keyLayerEl.classList.add("visible");
-      }
+  function frame(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(ts - lastTs, 80);
+    lastTs = ts;
+    if (started && playing && !paused && !CAPTURE) {
+      clock += dt;
+      if (clock > T_END && !STORY) clock = T_END;
+    }
+    if (started) render(clock);
+    if (!CAPTURE) requestAnimationFrame(frame);
+  }
 
-      function hideKeyOverlay() {
-        keyLayerEl.classList.remove("visible");
-        keyPhotoWrapEl.classList.remove("visible");
-      }
+  function setPaused(p) { paused = p; pausedEl.classList.toggle("show", paused && clock < T_SUM); }
 
-      function updateHud(item) {
-        dateTextEl.textContent = fmtDate(item.d);
-        sportTagEl.textContent = SPORT_LABELS[item.t] || item.t;
-        cKmEl.textContent = fmtNum(item.cKm);
-        cHrEl.textContent = fmtNum(item.cHr);
-        cNEl.textContent = fmtNum(item.cN);
-        const pct = items.length > 1 ? (idx / (items.length - 1)) * 100 : 100;
-        progressFillEl.style.width = pct.toFixed(2) + "%";
-        for (let j = 0; j < keyDotEls.length; j++) {
-          keyDotEls[j].classList.toggle("passed", keyIndices[j] <= idx);
-        }
-      }
+  function seek(t) { clock = clamp(t, 0, T_END); dayShown = 0; render(clock); }
 
-      function drawShape(pts, opts) {
-        const cx = W * 0.5;
-        const cy = opts.yCenter ?? H * 0.44;
-        const radius = Math.min(W * 0.37, H * 0.25) * (opts.scale ?? 1);
-        const count = Math.max(2, Math.floor((opts.progress ?? 1) * N));
+  function jumpKey(dir) {
+    const eps = 30;
+    let target = null;
+    if (dir > 0) target = keyTimes.find(k => k > clock + eps);
+    else { for (let j = keyTimes.length - 1; j >= 0; j--) if (keyTimes[j] < clock - eps) { target = keyTimes[j]; break; } if (target == null) target = keyTimes[0]; }
+    if (target == null) { seek(T_SUM + P.sumIn); return; }
+    seek(target);
+    setPaused(false);
+  }
 
-        ctx.save();
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
+  // interactions
+  app.addEventListener("click", (e) => {
+    if (e.target.closest("button") || e.target.closest("a") || e.target.closest(".rail") || e.target.closest(".summary.show")) return;
+    if (clock >= T_SUM) return;
+    setPaused(!paused);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.code === "Space") { e.preventDefault(); setPaused(!paused); }
+    else if (e.code === "ArrowRight") jumpKey(1);
+    else if (e.code === "ArrowLeft") jumpKey(-1);
+  });
+  railEl.addEventListener("click", (e) => {
+    const r = railEl.getBoundingClientRect();
+    const f = clamp((e.clientX - r.left) / r.width);
+    seek(f * T_TRACKS_END);
+  });
+  document.getElementById("btnPrev").addEventListener("click", () => jumpKey(-1));
+  document.getElementById("btnNext").addEventListener("click", () => jumpKey(1));
+  document.getElementById("btnReplay").addEventListener("click", () => { seek(0); setPaused(false); });
+  document.getElementById("btnSumReplay").addEventListener("click", () => { seek(0); setPaused(false); });
 
-        // Soft ambient fill when blob or settled
-        if (opts.fillAlpha > 0) {
-          ctx.beginPath();
-          for (let i = 0; i < count; i++) {
-            const x = cx + (pts[i * 2] / 1000) * radius;
-            const y = cy + (pts[i * 2 + 1] / 1000) * radius;
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          if (opts.closed) ctx.closePath();
-          ctx.fillStyle = opts.fill || "rgba(59,130,246,0.12)";
-          ctx.globalAlpha = opts.fillAlpha;
-          ctx.fill();
-          ctx.globalAlpha = 1;
-        }
+  // iOS fallback: download attribute may open the file; fine.
 
-        // Glow stroke
-        ctx.beginPath();
-        for (let i = 0; i < count; i++) {
-          const x = cx + (pts[i * 2] / 1000) * radius;
-          const y = cy + (pts[i * 2 + 1] / 1000) * radius;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        if (opts.closed) ctx.closePath();
+  async function boot() {
+    resize();
+    const r = await fetch("data.json");
+    data = await r.json();
+    items = data.items;
+    buildPhotos();
+    buildTimeline();
+    buildSummary();
+    buildTicks();
+    try { await document.fonts.ready; } catch (e) {}
+    // wait for photos to decode (important for capture)
+    await Promise.all(Object.values(photoEls).map(p => p.img.decode().catch(() => {})));
+    started = true;
 
-        ctx.shadowColor = opts.glow || "rgba(96,165,250,0.55)";
-        ctx.shadowBlur = opts.blur ?? 18;
-        ctx.strokeStyle = opts.stroke || "#7dd3fc";
-        ctx.lineWidth = opts.lineWidth ?? 2.4;
-        ctx.stroke();
+    const hash = location.hash || "";
+    if (REDUCED) {
+      // no continuous motion: show the year as the finished residue with the summary
+      seek(T_SUM + P.sumIn);
+      playing = false;
+    } else if (hash === "#summary") {
+      seek(T_SUM + P.sumIn);
+    } else if (/^#key=([0-9]+)$/.test(hash)) {
+      const kn = parseInt(hash.slice(5), 10);
+      const s = segs.find(s => s.key && items[s.i].k.i === kn);
+      if (s) { seek(s.start + s.draw * 0.92); setPaused(true); }
+    } else if (/^#t=([0-9.]+)$/.test(hash)) {
+      seek(parseFloat(hash.slice(3)) * 1000);
+    }
 
-        // Crisp inner core
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = opts.core || "rgba(248,250,252,0.85)";
-        ctx.lineWidth = Math.max(1, (opts.lineWidth ?? 2.4) * 0.45);
-        ctx.stroke();
-
-        // Glowing tracer head during key draw
-        if (opts.head && count >= 2) {
-          const hi = count - 1;
-          const hx = cx + (pts[hi * 2] / 1000) * radius;
-          const hy = cy + (pts[hi * 2 + 1] / 1000) * radius;
-          ctx.beginPath();
-          ctx.arc(hx, hy, 4.2, 0, Math.PI * 2);
-          ctx.fillStyle = "#ffffff";
-          ctx.shadowColor = "#7dd3fc";
-          ctx.shadowBlur = 14;
-          ctx.fill();
-        }
-
-        ctx.restore();
-      }
-
-      function interpPts(a, b, t) {
-        const out = new Float32Array(N * 2);
-        const u = 1 - t;
-        for (let i = 0; i < N * 2; i++) {
-          out[i] = a[i] * u + b[i] * t;
-        }
-        return out;
-      }
-
-      function enterIndex(newIdx, forceKey) {
-        if (newIdx >= items.length) {
-          hideKeyOverlay();
-          mode = "outro";
-          modeTime = 0;
-          prevPts = items[items.length - 1].p;
-          return;
-        }
-        const prev = items[Math.max(0, Math.min(idx, items.length - 1))];
-        prevPts = prev ? prev.p : makeBlob(totalTime);
-        idx = Math.max(0, newIdx);
-        const item = items[idx];
-        updateHud(item);
-        modeTime = 0;
-
-        if (item.k || forceKey) {
-          mode = "key";
-          showKeyOverlay(item);
-        } else {
-          mode = "fast";
-          hideKeyOverlay();
-        }
-      }
-
-      function openSummary() {
-        hideKeyOverlay();
-        introEl.classList.add("hidden");
-        mode = "summary";
-        paused = false;
-        pauseBadgeEl.classList.remove("show");
-        summaryEl.classList.add("visible");
-        if (items.length) {
-          idx = items.length - 1;
-          updateHud(items[idx]);
-        }
-      }
-
-      function startReplay() {
-        summaryEl.classList.remove("visible");
-        hideKeyOverlay();
-        paused = false;
-        pauseBadgeEl.classList.remove("show");
-        idx = 0;
-        modeTime = 0;
-        if (reducedMotion) {
-          introEl.classList.add("hidden");
-          enterIndex(keyIndices[0] || 0, true);
-          paused = true;
-          return;
-        }
-        mode = "intro";
-        introEl.classList.remove("hidden", "instant-hide");
-        prevPts = makeBlob(totalTime);
-      }
-
-      function jumpKey(dir) {
-        summaryEl.classList.remove("visible");
-        introEl.classList.add("hidden");
-        let target = -1;
-        if (dir > 0) {
-          target = keyIndices.find(ki => ki > idx);
-          if (target === undefined) { openSummary(); return; }
-        } else {
-          for (let j = keyIndices.length - 1; j >= 0; j--) {
-            if (keyIndices[j] < idx) { target = keyIndices[j]; break; }
-          }
-          if (target < 0) target = keyIndices[0] || 0;
-        }
-        enterIndex(target, true);
-      }
-
-      function renderSummary() {
-        const t = data.totals;
-        sumKmEl.innerHTML = fmtNum(t.km) + "<span>km</span>";
-        sumSubEl.textContent =
-          fmtNum(t.activities) + " activities · " +
-          fmtNum(t.hours) + " hours · +" +
-          fmtNum(t.elev) + " m elevation · " +
-          fmtNum(t.activeDays) + " active days";
-
-        sportListEl.innerHTML = "";
-        for (const s of data.sports) {
-          const row = document.createElement("div");
-          row.className = "sport-row";
-          row.innerHTML =
-            '<div class="sport-name">' + (SPORT_LABELS[s.sport] || s.sport) + '</div>' +
-            '<div class="sport-cnt">' + s.count + '×</div>' +
-            '<div class="sport-km">' + fmtNum(s.km) + ' km</div>' +
-            '<div class="sport-hr">' + s.hours.toFixed(1) + ' h</div>';
-          sportListEl.appendChild(row);
-        }
-      }
-
-      function tick(ts) {
-        requestAnimationFrame(tick);
-        if (!lastTs) lastTs = ts;
-        const dt = Math.min(ts - lastTs, 64);
-        lastTs = ts;
-        totalTime += dt / 1000;
-
-        ctx.clearRect(0, 0, W, H);
-
-        if (!items.length) {
-          drawShape(makeBlob(totalTime), { closed: true, fillAlpha: 0.35, stroke: "#3b82f6", lineWidth: 2 });
-          return;
-        }
-
-        if (!paused) modeTime += dt;
-
-        if (mode === "intro") {
-          const blob = makeBlob(totalTime);
-          drawShape(blob, { closed: true, fillAlpha: 0.38, stroke: "#3b82f6", glow: "rgba(59,130,246,0.5)", lineWidth: 2.2, scale: 1.05 });
-          if (modeTime >= INTRO_MS) {
-            introEl.classList.add("hidden");
-            prevPts = blob;
-            enterIndex(0, false);
-          }
-          return;
-        }
-
-        if (mode === "fast") {
-          const item = items[idx];
-          const t = Math.min(1, modeTime / FAST_MS);
-          const cur = interpPts(prevPts, item.p, easeInOutCubic(t));
-          const col = sportColor(item.t);
-          drawShape(cur, { closed: false, fillAlpha: 0.16, fill: col.fill, stroke: col.stroke, glow: col.glow, lineWidth: 2.4 });
-          if (!paused && modeTime >= FAST_MS) {
-            enterIndex(idx + 1, false);
-          }
-          return;
-        }
-
-        if (mode === "key") {
-          const item = items[idx];
-          const col = sportColor(item.t);
-          const hasPhoto = Boolean(item.k && item.k.img);
-          const yC = hasPhoto ? H * 0.37 : H * 0.44;
-          const sc = hasPhoto ? 0.88 : 1.04;
-
-          if (modeTime < KEY_MORPH_MS) {
-            const t = easeOutQuart(modeTime / KEY_MORPH_MS);
-            const cur = interpPts(prevPts, item.p, t);
-            drawShape(cur, { closed: false, fillAlpha: 0.12, fill: col.fill, stroke: col.stroke, glow: col.glow, lineWidth: 2.6, yCenter: yC, scale: sc });
-          } else {
-            const drawElapsed = modeTime - KEY_MORPH_MS;
-            const drawProg = reducedMotion ? 1 : Math.min(1, drawElapsed / 1450);
-            // Faint full ghost track
-            drawShape(item.p, { closed: false, fillAlpha: 0, stroke: "rgba(125,211,252,0.22)", core: "rgba(125,211,252,0.12)", blur: 0, lineWidth: 1.5, yCenter: yC, scale: sc });
-            // Luminous progressive trace
-            drawShape(item.p, { closed: false, fillAlpha: 0, stroke: "#7dd3fc", core: "#ffffff", glow: "rgba(125,211,252,0.85)", blur: 18, lineWidth: 2.8, progress: drawProg, head: drawProg < 1, yCenter: yC, scale: sc });
-          }
-
-          if (!paused && !reducedMotion && modeTime >= KEY_MORPH_MS + KEY_HOLD_MS) {
-            enterIndex(idx + 1, false);
-          }
-          return;
-        }
-
-        if (mode === "outro") {
-          const t = Math.min(1, modeTime / OUTRO_MS);
-          const blob = makeBlob(totalTime);
-          const cur = interpPts(prevPts, blob, easeInOutCubic(t));
-          drawShape(cur, { closed: t > 0.7, fillAlpha: 0.28 * t, stroke: "#3b82f6", glow: "rgba(59,130,246,0.5)", lineWidth: 2.2 });
-          if (!paused && modeTime >= OUTRO_MS) {
-            openSummary();
-          }
-          return;
-        }
-
-        // Summary ambient background blob
-        drawShape(makeBlob(totalTime * 0.65), { closed: true, fillAlpha: 0.22, stroke: "rgba(59,130,246,0.45)", core: "rgba(125,211,252,0.25)", lineWidth: 1.8, scale: 1.1 });
-      }
-
-      // Interactions
-      appEl.addEventListener("click", (e) => {
-        if (e.target.closest("button") || e.target.closest(".progress-track") || e.target.closest(".summary")) return;
-        if (mode === "intro") {
-          introEl.classList.add("hidden");
-          prevPts = makeBlob(totalTime);
-          enterIndex(0, false);
-          return;
-        }
-        paused = !paused;
-        pauseBadgeEl.classList.toggle("show", paused);
-      });
-
-      document.addEventListener("keydown", (e) => {
-        if (e.code === "Space") {
-          e.preventDefault();
-          if (mode === "summary") return;
-          paused = !paused;
-          pauseBadgeEl.classList.toggle("show", paused);
-        } else if (e.code === "ArrowRight") {
-          jumpKey(1);
-        } else if (e.code === "ArrowLeft") {
-          jumpKey(-1);
-        }
-      });
-
-      progressTrackEl.addEventListener("click", (e) => {
-        if (!items.length) return;
-        const rect = progressRailEl.getBoundingClientRect();
-        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        const target = Math.floor(ratio * (items.length - 1));
-        summaryEl.classList.remove("visible");
-        introEl.classList.add("hidden");
-        enterIndex(target, false);
-      });
-
-      document.getElementById("btnPrev").addEventListener("click", () => jumpKey(-1));
-      document.getElementById("btnNext").addEventListener("click", () => jumpKey(1));
-      document.getElementById("btnSummary").addEventListener("click", openSummary);
-      document.getElementById("btnReplay").addEventListener("click", startReplay);
-      document.getElementById("btnSumReplay").addEventListener("click", startReplay);
-      document.getElementById("btnSumHighlights").addEventListener("click", () => {
-        summaryEl.classList.remove("visible");
-        introEl.classList.add("hidden");
-        enterIndex(keyIndices[0] || 0, true);
-      });
-
-      // Load data
-      fetch("data.json")
-        .then(r => r.json())
-        .then(d => {
-          data = d;
-          items = d.items;
-          introMetaEl.textContent =
-            fmtNum(d.totals.activities) + " activities · " +
-            fmtNum(d.totals.km) + " km · " +
-            fmtNum(d.totals.hours) + " h";
-
-          keyIndices = [];
-          keyDotEls = [];
-          items.forEach((it, i) => {
-            if (it.k) {
-              keyIndices.push(i);
-              const dot = document.createElement("span");
-              dot.className = "key-dot";
-              dot.style.left = ((i / Math.max(1, items.length - 1)) * 100).toFixed(2) + "%";
-              progressRailEl.appendChild(dot);
-              keyDotEls.push(dot);
-              if (it.k.img) {
-                const img = new Image();
-                img.src = it.k.img;
-                preloaded.set(it.k.img, img);
-              }
-            }
-          });
-
-          renderSummary();
-
-          // Support deep links (#summary or #key=18)
-          const hash = window.location.hash || "";
-          if (hash === "#summary") {
-            introEl.classList.add("instant-hide");
-            openSummary();
-          } else if (/^#key=([0-9]+)$/.test(hash)) {
-            const kn = parseInt(hash.slice(5), 10);
-            const ki = items.findIndex(it => it.k && it.k.i === kn);
-            if (ki >= 0) {
-              introEl.classList.add("instant-hide");
-              enterIndex(ki, true);
-              modeTime = KEY_MORPH_MS + 1600;
-              paused = true;
-            }
-          } else if (reducedMotion) {
-            introEl.classList.add("hidden");
-            enterIndex(keyIndices[0] || 0, true);
-            paused = true;
-          }
-        })
-        .catch(err => {
-          introMetaEl.textContent = "Could not load 2026 data.";
-          console.error(err);
-        });
-
-      requestAnimationFrame(tick);
-    })();
-  </script>
+    window.wrapped = {
+      duration: T_END, tracksEnd: T_TRACKS_END, summaryAt: T_SUM,
+      keyTimes, profile: P,
+      seek(ms) { seek(ms); },
+      renderAt(ms) { clock = ms; render(clock); }
+    };
+    document.body.dataset.ready = "1";
+    if (CAPTURE) { render(clock); }
+    else requestAnimationFrame(frame);
+  }
+  boot();
+})();
+</script>
 </body>
 </html>
