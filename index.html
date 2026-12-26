@@ -83,7 +83,7 @@
   .hl .idx { margin-top: 12px; font-size: 11px; color: var(--sky); }
   .hl .bottom { }
   .hl .title { font-family: var(--text); font-weight: 600; font-stretch: 92%; font-size: clamp(30px, 8.6vw, 40px); line-height: 1.02; letter-spacing: -0.02em; color: var(--white); text-wrap: balance; }
-  .hl .stats { margin-top: 14px; font-size: 12.5px; color: var(--ice); line-height: 1.6; }
+  .hl .stats { margin-top: 14px; font-size: 12.5px; color: var(--ice); line-height: 1.6; letter-spacing: 0.08em; }
   .hl .stats b { font-weight: 400; color: var(--white); }
 
   /* bottom hud */
@@ -101,7 +101,7 @@
   .ctrls button:hover, .ctrls a.lnk:hover { color: var(--white); }
   .ctrls .dl { color: var(--sky); }
 
-  .paused { position: absolute; z-index: 8; top: calc(env(safe-area-inset-top, 0px) + 52px); left: 24px; font-size: 11px; color: var(--sky); opacity: 0; transition: opacity .6s ease; pointer-events: none; }
+  .paused { font-family: var(--mono); letter-spacing: 0.16em; text-transform: uppercase; position: static; font-size: 11px; color: var(--sky); opacity: 0; transition: opacity .6s ease; pointer-events: none; }
   .paused.show { opacity: 1; }
 
   /* summary */
@@ -197,7 +197,6 @@
     </div>
   </section>
 
-  <div class="paused mono" id="paused">Paused</div>
   <div class="storytotals" id="storyTotals"></div>
 
   <footer class="hud" id="hud">
@@ -208,6 +207,7 @@
         <button type="button" id="btnPrev" aria-label="Previous highlight">← Prev</button>
         <button type="button" id="btnNext" aria-label="Next highlight">Next →</button>
       </div>
+      <span class="paused mono" id="paused">Paused</span>
       <div class="grp">
         <a class="lnk dl" id="btnDl" href="micmer-2026-wrapped-story.mp4" download="micmer-2026-wrapped-story.mp4">↓ Story</a>
         <button type="button" id="btnReplay">Replay</button>
@@ -567,10 +567,14 @@
         const parts = ["<b>" + it.km.toFixed(1) + "</b> km", "<b>" + fmtDur(it.sec) + "</b>"];
         if (it.el >= 150) parts.push("<b>+" + fmtNum(it.el) + "</b> m");
         parts.push(SPORT[it.t] || it.t);
-        document.getElementById("hlStats").innerHTML = parts.join("  ·  ");
+        document.getElementById("hlStats").innerHTML = parts.map(p => '<span style="white-space:nowrap">' + p + '</span>').join(" · ");
       }
     }
     hlEl.style.opacity = hlAlpha.toFixed(3);
+
+    dtR = lastRenderT == null ? 16.7 : Math.max(0, t - lastRenderT);
+    if (dtR > 400) { dtR = 16.7; dayShown = 0; }
+    lastRenderT = t;
 
     // ordinary day label
     let dayA = 0;
@@ -585,9 +589,12 @@
       dayA = 0.92;
     }
     // fade day label out near highlights and intro/summary
-    const dayTarget = dayA * (1 - hlAlpha) * (1 - introTextA * (t < P.intro + P.introFade ? 1 : 0));
-    dayShown += (dayTarget - dayShown) * (STORY ? 0.35 : 0.12);
+    const dayTarget = hlAlpha > 0.01 ? 0 : dayA * (1 - introTextA * (t < P.intro + P.introFade ? 1 : 0));
+    // time-based easing so captured frames match live playback
+    const dayK = 1 - Math.exp(-dtR / (dayTarget < dayShown ? 90 : 260));
+    dayShown += (dayTarget - dayShown) * dayK;
     if (Math.abs(dayTarget - dayShown) < 0.004) dayShown = dayTarget;
+    if (hlAlpha > 0.01) dayShown = 0;
     dayEl.style.opacity = (t >= T_TRACKS_END ? 0 : dayShown).toFixed(3);
 
     // top right + totals
@@ -618,6 +625,7 @@
     summaryEl.classList.toggle("show", sumA > 0.6);
   }
   let dayShown = 0;
+  let lastRenderT = null, dtR = 16.7;
 
   function frame(ts) {
     if (!lastTs) lastTs = ts;
