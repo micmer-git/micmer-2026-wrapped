@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a year-in-motion recap for one person: data.json, medal, share card and 5 Story MP4s.
+"""Build a year-in-motion recap for one person: data.json, medal, share card and 7 Story MP4s.
 
   python3 pipeline/build.py --config pipeline/config.micmer.json --processed data/processed_tracks.json
   INTERVALS_API_KEY=... python3 pipeline/build.py --config config.json --athlete i12345
@@ -59,7 +59,7 @@ def main():
     src.add_argument("--athlete", help="Intervals.icu athlete id, e.g. i12345 (key from $INTERVALS_API_KEY)")
     ap.add_argument("--site", default=os.path.join(ROOT, "site"), help="output folder served as the page")
     ap.add_argument("--photos", help="folder holding highlight photo files named in the config")
-    ap.add_argument("--skip-stories", action="store_true", help="do not render the 5 Story MP4s")
+    ap.add_argument("--skip-stories", action="store_true", help="do not render the Story MP4s")
     ap.add_argument("--stories", nargs="*", type=int, help="render only these story numbers")
     ap.add_argument("--geo", help="private privacy-trimmed geographic tracks (build_geo.py), for the rituals")
     ap.add_argument("--streams", help="private time/altitude/latlng streams (fetch_streams_private.py), for the rituals")
@@ -113,7 +113,7 @@ def main():
             run(cmd)
         finally:
             srv.shutdown()
-        files = [os.path.join(site, f"story-{n}.mp4") for n in range(1, 7)]
+        files = [os.path.join(site, f"story-{n}.mp4") for n in range(1, 8)]
         if all(os.path.exists(f) for f in files):
             with zipfile.ZipFile(os.path.join(site, "stories.zip"), "w", zipfile.ZIP_STORED) as z:
                 for f in files:

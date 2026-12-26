@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fdb999">
 <title>micmer · 2026 wrapped</title>
-<meta name="description" content="Michele Merelli's 2026 in motion: 14,892 km, 385 GPS tracks and a medal engraved with every one of them.">
+<meta name="description" content="Michele Merelli's 2026 in motion: 14,892 km, 385 GPS tracks and a medal where every one of them glows.">
 <link rel="preload" href="fonts/Barlow-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/Barlow-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -214,6 +214,154 @@ button { font: inherit; color: inherit; }
 .zone.l { left: 0; } .zone.r { right: 0; }
 .zone { pointer-events: none; } /* side taps are handled on the deck, so buttons and links are never covered */
 
+
+/* ================= v4 visualizations ================= */
+.card.ink { background: #0e0b0a; color: #fff; }
+canvas.viz { display: block; width: 100%; }
+.totals .inner, .sports .inner, .moments .inner, .rituals .inner { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.totals .inner { padding: 58px 14px 40px; }
+.totals .toprow { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding: 0 6px; }
+.totals .toprow .lead { margin: 0 0 4px; }
+.totals .subline { font-weight: 600; font-size: 14px; opacity: .92; }
+.totals .hero { text-align: right; margin: 0; }
+.totals .hero .n { font-size: min(17vw, 70px); }
+.totals .hero .u { font-size: 12px; margin-top: 2px; }
+#yearRing { flex: 1.25 1 0; min-height: 0; margin-top: 4px; }
+#ritualClimbs { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+#elevMtn { flex: 0.78 1 0; min-height: 0; }
+.ringlegend { display: flex; justify-content: center; gap: 14px; font-weight: 600; font-size: 11.5px; margin: 0 0 2px; }
+.ringlegend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.ringlegend b { font-weight: 700; }
+.lg { display: inline-block; width: 14px; height: 4px; border-radius: 3px; }
+.lg.streak { background: var(--ink); height: 5px; }
+.lg.day { background: #fff; width: 4px; height: 12px; border-radius: 2px; }
+.lg.rest { background: rgba(255,255,255,.55); width: 4px; height: 5px; border-radius: 2px; }
+
+.sports .inner { padding: 58px 12px 40px; }
+.sports .lead { margin: 0 8px 4px; }
+#sportViz { flex: 1.35 1 0; min-height: 0; }
+.streamhead { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px 0; }
+.kicker { font-weight: 800; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; }
+.legendline { font-weight: 600; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-left: 4px; }
+.dot.ride { background: var(--orange); }
+.dot.run { background: var(--ink); }
+#streamViz { flex: 0.8 1 0; min-height: 0; }
+
+/* moments: year line */
+.moments .inner { padding: 58px 14px 40px; }
+.mtline { position: relative; flex: 1 1 0; min-height: 0; margin-top: 6px; }
+.mtline::before { content: ""; position: absolute; left: 31px; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; border-radius: 3px; background: rgba(11,11,11,.22); }
+.mtev { position: absolute; left: 0; right: 0; display: flex; align-items: center; transform: translateY(-50%); gap: 16px; padding-right: 4px; }
+.mtev .ph { width: 62px; height: 62px; border-radius: 50%; object-fit: cover; flex: none; box-shadow: 0 0 0 3px var(--yellow), 0 0 0 5px var(--ink); background: var(--peach); }
+.mtev .tx { flex: 1; min-width: 0; }
+.mtev .dt { font-weight: 800; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; opacity: .7; white-space: nowrap; }
+.mtev .nm { font-weight: 800; font-size: 20px; line-height: 1.02; letter-spacing: -.01em; margin-top: 2px; }
+.mtev .sb { font-weight: 600; font-size: 13px; margin-top: 3px; opacity: .85; }
+.mtev .big { font-weight: 900; font-size: 30px; letter-spacing: -.02em; line-height: 1; white-space: nowrap; text-align: right; flex: none; }
+.mtev .big small { display: block; font-weight: 700; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; opacity: .7; margin-top: 3px; }
+
+/* rituals */
+.rituals .inner { padding: 56px 14px 38px; }
+.rituals .lead { margin: 0 4px 6px; }
+.rit { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; margin-top: 6px; }
+.rit .rh { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding: 0 4px; }
+.rit .rh .nm { font-weight: 800; font-size: 21px; line-height: 1; letter-spacing: -.01em; }
+.rit .rh .sb { font-weight: 600; font-size: 12px; opacity: .75; margin-top: 3px; }
+.rit .rh .big { font-weight: 900; font-size: 44px; line-height: .85; letter-spacing: -.03em; text-align: right; white-space: nowrap; }
+.rit .rh .big small { display: block; font-weight: 700; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; opacity: .7; margin-top: 4px; }
+.rit .rm { font-weight: 600; font-size: 12px; opacity: .8; padding: 3px 4px 0; }
+.rit canvas { flex: 1 1 0; min-height: 0; width: 100%; display: block; }
+.rlegend { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 12px; padding: 4px 4px 0; }
+.rlegend span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.rlegend .grow { flex: 1; }
+.rlegend .dot { margin-left: 0; }
+.rlegend .ring { display: inline-block; width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 2px #d99a00; }
+.rlegend b { font-weight: 900; font-size: 15px; }
+
+/* finale */
+.finale .medalwrap { width: min(84vw, 350px); }
+.finale .statline { display: flex; justify-content: center; margin: 6px 0 4px; width: 100%; }
+.finale .statline div { flex: 1; padding: 4px 6px; }
+.finale .statline div + div { border-left: 1px solid rgba(255,255,255,.45); }
+.finale .statline .v { font-weight: 900; font-size: 30px; letter-spacing: -.02em; line-height: 1; }
+.finale .statline .l { font-weight: 700; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; opacity: .85; margin-top: 4px; }
+
+/* morph finale */
+.morph canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; }
+.morph .mphotos { position: absolute; inset: 0; z-index: 1; }
+.morph .photo { position: absolute; inset: 0; opacity: 0; }
+.morph .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.morph .photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,.05) 30%, rgba(0,0,0,.05) 45%, rgba(0,0,0,.6) 78%, rgba(0,0,0,.82) 100%); }
+.morph .mtop { position: absolute; z-index: 6; top: 28px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.morph .count { font-weight: 700; font-size: 13px; letter-spacing: .06em; color: #fff; text-transform: uppercase; background: rgba(0,0,0,.45); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+.morph .mintro { position: absolute; z-index: 5; left: 20px; right: 20px; top: 72px; color: #fff; transition: opacity .6s; }
+.morph .mintro .t { font-weight: 800; font-size: 36px; line-height: 1; letter-spacing: -.02em; }
+.morph .mintro .s { font-weight: 600; font-size: 16px; margin-top: 8px; opacity: .9; }
+.morph .mlive { position: absolute; z-index: 5; left: 20px; right: 20px; bottom: 64px; color: #fff; transition: opacity .5s; }
+.morph .mlive .md { font-weight: 700; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; opacity: .85; }
+.morph .mlive .mt { font-weight: 800; font-size: 32px; line-height: 1.02; letter-spacing: -.02em; margin-top: 4px; }
+.morph .mpause { position: absolute; z-index: 6; left: 16px; right: 16px; bottom: 56px; color: #fff; opacity: 0; transition: opacity .45s; pointer-events: none; }
+.morph .mpause.show { opacity: 1; }
+.morph .mpause .title { font-weight: 800; font-size: 36px; line-height: 1; letter-spacing: -.02em; margin-top: 10px; }
+.morph .mpause .place { font-weight: 600; font-size: 17px; margin-top: 6px; }
+.morph .mpause .stats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.morph .mpause .stats span { background: #fff; color: var(--ink); border-radius: 999px; padding: 5px 10px; font-weight: 700; font-size: 13.5px; white-space: nowrap; }
+.morph .mpause .resume { margin-top: 12px; }
+.morph .mhint { position: absolute; z-index: 6; left: 0; right: 0; bottom: 40px; text-align: center; font-weight: 700; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; opacity: .7; transition: opacity .4s; }
+.morph .mprog { position: absolute; z-index: 6; left: 16px; right: 16px; bottom: 30px; height: 3px; border-radius: 3px; background: rgba(255,255,255,.22); }
+.morph .mprog i { display: block; height: 100%; width: 0; background: #fff; border-radius: 3px; }
+.ink .bars i { background: rgba(255,255,255,.3); }
+.ink .bars i b { background: #fff; }
+
+body.story .totals .inner { padding: 190px 56px 170px; }
+body.story .totals .toprow .lead { font-size: 64px; }
+body.story .totals .subline { font-size: 36px; }
+body.story .totals .hero .n { font-size: 190px; }
+body.story .totals .hero .u { font-size: 32px; }
+body.story .ringlegend { font-size: 30px; gap: 40px; margin: 6px 0 10px; }
+body.story .ringlegend span { gap: 14px; }
+body.story .lg { width: 38px; height: 11px; }
+body.story .lg.streak { height: 13px; }
+body.story .lg.day { width: 11px; height: 32px; }
+body.story .lg.rest { width: 11px; height: 13px; }
+body.story .sports .inner { padding: 190px 40px 170px; }
+body.story .sports .lead { font-size: 70px; margin: 0 24px 10px; }
+body.story .kicker { font-size: 34px; }
+body.story .legendline { font-size: 30px; }
+body.story .dot { width: 24px; height: 24px; }
+body.story .moments .inner { padding: 190px 56px 170px; }
+body.story .mtev { gap: 44px; }
+body.story .mtev .ph { width: 170px; height: 170px; box-shadow: 0 0 0 8px var(--yellow), 0 0 0 13px var(--ink); }
+body.story .mtev .dt { font-size: 30px; }
+body.story .mtev .nm { font-size: 54px; margin-top: 6px; }
+body.story .mtev .sb { font-size: 34px; margin-top: 8px; }
+body.story .mtev .big { font-size: 80px; }
+body.story .mtev .big small { font-size: 26px; }
+body.story .mtline::before { left: 85px; width: 8px; margin-left: -4px; }
+body.story .rituals .inner { padding: 150px 56px 150px; }
+body.story .rit .rh .nm { font-size: 60px; }
+body.story .rit .rh .sb { font-size: 34px; margin-top: 10px; }
+body.story .rit .rh .big { font-size: 124px; }
+body.story .rit .rh .big small { font-size: 28px; }
+body.story .rit .rm { font-size: 32px; padding-top: 10px; }
+body.story .rlegend { font-size: 32px; gap: 30px; padding-top: 12px; }
+body.story .rlegend b { font-size: 42px; }
+body.story .rlegend .ring { width: 24px; height: 24px; box-shadow: inset 0 0 0 5px #d99a00; }
+body.story .finale .statline .v { font-size: 84px; }
+body.story .finale .statline .l { font-size: 28px; }
+body.story .finale .medalwrap { width: 900px; }
+body.story .morph .mtop { top: 120px; left: 64px; right: 64px; }
+body.story .morph .count { font-size: 32px; padding: 10px 24px; }
+body.story .morph .mintro { left: 72px; right: 72px; top: 230px; }
+body.story .morph .mintro .t { font-size: 100px; }
+body.story .morph .mintro .s { font-size: 42px; }
+body.story .morph .mlive { left: 72px; right: 72px; bottom: 220px; }
+body.story .morph .mlive .md { font-size: 34px; }
+body.story .morph .mlive .mt { font-size: 88px; }
+body.story .morph .mhint { display: none; }
+body.story .morph .mprog { left: 64px; right: 64px; bottom: 150px; height: 8px; }
+
 /* ================= STORY MODE (1080x1920) ================= */
 body.story .deck { overflow: hidden; }
 body.story .screen { display: none; padding: 0; height: 100vh; }
@@ -338,9 +486,13 @@ body.story .finale .dl, body.story .finale .btns, body.story .finale .sharemsg {
       <div class="bars"></div>
       <div class="tag"><span class="pill" id="totalsPill"></span></div>
       <div class="inner">
-        <h2 class="lead rv">Your year, in full.</h2>
-        <div class="hero rv" style="--d:.1s"><div class="n" id="totKm"></div><div class="u">kilometres</div></div>
-        <div class="tiles" id="totTiles"></div>
+        <div class="toprow rv">
+          <div><h2 class="lead">Your year, in full.</h2><div class="subline" id="totSub"></div></div>
+          <div class="hero"><div class="n" id="totKm"></div><div class="u">kilometres</div></div>
+        </div>
+        <canvas class="viz rv" id="yearRing" style="--d:.15s" aria-label="One spoke per day of the year, spoke length by kilometres; the longest streak as a band"></canvas>
+        <div class="ringlegend rv" style="--d:.3s"><span><i class="lg streak"></i><b id="lgStreak"></b></span><span><i class="lg day"></i>one spoke per day</span><span><i class="lg rest"></i><b id="lgRest"></b></span><span><b id="lgActive"></b></span></div>
+        <canvas class="viz rv" id="elevMtn" style="--d:.35s" aria-label="Elevation gained through the year, stacked as a mountain, with Everest-height contour lines"></canvas>
       </div>
       <div class="foot"></div>
       <div class="zone l" data-go="-1"></div><div class="zone r" data-go="1"></div>
@@ -353,8 +505,9 @@ body.story .finale .dl, body.story .finale .btns, body.story .finale .sharemsg {
       <div class="tag"><span class="pill" id="sportsPill"></span></div>
       <div class="inner">
         <h2 class="lead rv">Look at you, collecting sports.</h2>
-        <div class="panel rv" style="--d:.1s"><span class="pill">By sport</span><div id="sportRows"></div></div>
-        <div class="panel months rv" style="--d:.3s"><span class="pill">Month by month</span><div class="mchart" id="mchart"></div><div class="mlabels" id="mlabels"></div><div class="mnote" id="mnote"></div></div>
+        <canvas class="viz rv" id="sportViz" style="--d:.1s" aria-label="Sports as circles with area proportional to kilometres, beside a 24-hour clock of start times"></canvas>
+        <div class="streamhead rv" style="--d:.25s"><span class="kicker">Month by month</span></div>
+        <canvas class="viz rv" id="streamViz" style="--d:.3s" aria-label="Monthly kilometres as a flowing stream, split into cycling, running and other sports"></canvas>
       </div>
       <div class="foot"></div>
       <div class="zone l" data-go="-1"></div><div class="zone r" data-go="1"></div>
@@ -389,10 +542,7 @@ body.story .finale .dl, body.story .finale .btns, body.story .finale .sharemsg {
       <div class="tag"><span class="pill" id="momentsPill"></span></div>
       <div class="inner">
         <h2 class="lead rv">The days that stood out.</h2>
-        <div class="msec rv" style="--d:.05s">Marathons</div>
-        <div class="mlist" id="marathons"></div>
-        <div class="msec rv" style="--d:.3s">Big rides</div>
-        <div class="mlist" id="rides"></div>
+        <div class="mtline" id="momentsLine"></div>
       </div>
       <div class="foot"></div>
       <div class="zone l" data-go="-1"></div><div class="zone r" data-go="1"></div>
@@ -404,9 +554,9 @@ body.story .finale .dl, body.story .finale .btns, body.story .finale .sharemsg {
       <div class="bars"></div>
       <div class="tag"><span class="pill" id="ritualsPill"></span></div>
       <div class="inner">
-        <h2 class="lead rv">My rituals, counted.</h2>
+        <h2 class="lead rv">My rituals, repeated.</h2>
         <div id="ritualClimbs"></div>
-        <div id="ritualSorsi"></div>
+        <div class="rlegend rv" style="--d:.45s"><span><i class="dot run"></i>run</span><span><i class="dot ride"></i>ride</span><span id="lgCont"></span><span class="grow"></span><span id="ritualSorsi"></span></div>
       </div>
       <div class="foot"></div>
       <div class="zone l" data-go="-1"></div><div class="zone r" data-go="1"></div>
@@ -418,10 +568,10 @@ body.story .finale .dl, body.story .finale .btns, body.story .finale .sharemsg {
       <div class="bars"></div>
       <div class="inner">
         <span class="pill rv" id="finalePill"></span>
-        <div class="medalwrap rv" style="--d:.15s"><img id="medalImg" src="medal-web.png" alt="Medal engraved with every GPS track of the year"></div>
+        <div class="medalwrap rv" style="--d:.15s"><img id="medalImg" src="medal-web.png" alt="Medal with every GPS track of the year overlaid as a heatmap"></div>
         <h2 class="rv" style="--d:.3s" id="finaleTitle"></h2>
         <p class="msub rv" style="--d:.35s" id="finaleSub"></p>
-        <div class="tiles rv" style="--d:.45s" id="finaleTiles"></div>
+        <div class="statline rv" style="--d:.45s" id="finaleStats"></div>
         <div class="btns rv" style="--d:.55s">
           <a class="btn dark" id="btnMedal" href="medal.png" download="medal.png">↓ Medal PNG</a>
           <a class="btn" id="btnCard" href="medal-share.jpg" download="medal-share.jpg">↓ Share card</a>
@@ -429,10 +579,10 @@ body.story .finale .dl, body.story .finale .btns, body.story .finale .sharemsg {
         </div>
         <div class="sharemsg" id="shareMsg"></div>
         <div class="dl rv" style="--d:.6s">
-          <h3>Download 6 Stories</h3>
-          <p>Six 9:16 videos for Instagram Stories, one after another.</p>
+          <h3>Download 7 Stories</h3>
+          <p>Seven 9:16 videos for Instagram Stories, one after another.</p>
           <div class="slist" id="slist"></div>
-          <div class="btns" style="justify-content:flex-start"><a class="btn dark" href="stories.zip" download="stories.zip">↓ All 6 as ZIP</a><button class="btn" type="button" id="btnReplayAll">Replay</button></div>
+          <div class="btns" style="justify-content:flex-start"><a class="btn dark" href="stories.zip" download="stories.zip">↓ All 7 as ZIP</a><button class="btn" type="button" id="btnReplayAll">Replay</button></div>
         </div>
         <div class="foot"></div>
       </div>
@@ -440,7 +590,29 @@ body.story .finale .dl, body.story .finale .btns, body.story .finale .sharemsg {
     <div class="zone l" data-go="-1"></div><div class="zone r" data-go="1"></div>
   </section>
 
+
+  <section class="screen morph" data-screen="7" aria-label="One track into the next">
+    <div class="card ink" id="mcard">
+      <div class="mphotos" id="mphotos"></div>
+      <canvas id="morphStage" aria-label="Key activities morphing one into the next"></canvas>
+      <div class="bars"></div>
+      <div class="mtop"><span class="pill" id="morphPill"></span><span class="count" id="mcount"></span></div>
+      <div class="mintro" id="mintro"><div class="t">One track<br>into the next.</div><div class="s" id="mintroSub"></div></div>
+      <div class="mlive" id="mlive"><div class="md" id="mliveDate"></div><div class="mt" id="mliveTitle"></div></div>
+      <div class="mpause" id="mpause">
+        <div class="idx"><span class="pill light" id="mpIdx"></span></div>
+        <div class="title" id="mpTitle"></div>
+        <div class="place" id="mpPlace"></div>
+        <div class="stats" id="mpStats"></div>
+        <div class="resume"><span class="pill">Paused · tap to resume</span></div>
+      </div>
+      <div class="mhint" id="mhint">tap to stop on an activity</div>
+      <div class="mprog"><i id="mprogFill"></i></div>
+      <div class="foot"></div>
+    </div>
+  </section>
 </div>
+<script src="viz.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

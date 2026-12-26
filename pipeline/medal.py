@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Procedural medal: every privacy-trimmed GPS track of the year, each normalised into the
 same square exactly as on the GPS journey screen, all overlaid on top of each other.
-The cumulative overlay is engraved into a square plate set in the metallic disc: where
-tracks overlap the groove is cut deeper and glows hotter (density heat layer).
+v4: the square plate is dark and the overlay is a luminous heatmap: brighter and hotter
+where more tracks overlap, with only a faint relief instead of engraved grooves.
 
 Deterministic: the output depends only on the tracks (in date order) and the text.
-Usage: medal.py data.json out_dir [--size 2048]
+Usage: medal.py data.json out_dir [size]
 """
 import json, math, sys, os
 import numpy as np
@@ -90,6 +90,17 @@ def heat_colors(t):
     return out
 
 
+def heat_colors_v4(t):
+    out = np.zeros(t.shape + (3,), dtype=np.float32)
+    st = HEAT_STOPS
+    for (a, ca), (b, cb) in zip(st, st[1:]):
+        m = (t >= a) & (t <= b)
+        f = np.clip((t - a) / (b - a), 0, 1)[..., None]
+        c = (np.array(ca, np.float32) * (1 - f) + np.array(cb, np.float32) * f) / 255.0
+        out[m] = c[m]
+    return out
+
+
 def arc_text(img, text, cx, cy, radius, font, fill, top=True, tracking=1.0):
     """Draw text along a circle. top=True: centred at 12 o'clock, reading left to right."""
     widths = [font.getlength(ch) * tracking for ch in text]
@@ -114,7 +125,32 @@ def arc_text(img, text, cx, cy, radius, font, fill, top=True, tracking=1.0):
         a += step if top else -step
 
 
-def build_medal(data, S=2048, metal="gold"):
+def density_cov(tracks, S, cx, cy, half, ss=3, width_frac=0.0038):
+    """Sum over tracks of per-track antialiased coverage -> expected number of tracks per pixel."""
+    big = S * ss
+    acc = np.zeros((big, big), dtype=np.float32)
+    c = cx * ss
+    k = cy * ss
+    R = half * ss
+    width = max(1, int(round(2 * R * width_frac)))
+    for pts in tracks:
+        m = Image.new("L", (big, big), 0)
+        d = ImageDraw.Draw(m)
+        xy = [(c + pts[i] / 1000.0 * R, k + pts[i + 1] / 1000.0 * R) for i in range(0, len(pts) - 1, 2)]
+        if len(xy) >= 2:
+            d.line(xy, fill=255, width=width, joint="curve")
+        acc += np.asarray(m, dtype=np.float32) / 255.0
+    return acc.reshape(S, ss, S, ss).mean(axis=(1, 3))
+
+
+HEAT_STOPS = [(0.00, (120, 18, 4)), (0.18, (196, 40, 4)), (0.38, (246, 78, 4)), (0.56, (255, 128, 14)),
+              (0.72, (255, 176, 40)), (0.86, (255, 216, 104)), (0.95, (255, 240, 180)), (1.00, (255, 253, 236))]
+
+
+def build_medal(data, S=2160, metal="gold"):
+    """Gold disc with a dark square plate holding a luminous heatmap of all tracks overlaid in one
+    square, each normalised as on the journey screen. Brighter and hotter where more tracks overlap.
+    Only a faint relief remains of the engraved look."""
     tracks = [it["p"] for it in data["items"] if it.get("p")]
     cx = cy = S / 2
     R = S * 0.485
@@ -123,48 +159,24 @@ def build_medal(data, S=2048, metal="gold"):
     dy = (yy - cy) / R
     rr = np.sqrt(dx * dx + dy * dy)
 
-    # disc alpha with antialiased edge
     edge = 1.5 / R
     alpha = np.clip((1.0 - rr) / edge, 0, 1)
 
-    # surface height: flat face, raised rim ring, bevel
     h = np.zeros_like(rr)
     rim_in, rim_out = 0.80, 0.965
     ring = np.clip((rr - rim_in) / 0.018, 0, 1) * np.clip((rim_out - rr) / 0.018, 0, 1)
     h += 0.9 * ring
-    # outer bevel down to edge
     bev = np.clip((rr - rim_out) / (1.0 - rim_out), 0, 1)
     h -= 0.9 * bev * bev
-    # inner step: the face is slightly recessed
     h -= 0.25 * np.clip((rim_in - rr) / 0.012, 0, 1)
     h = blur(h, S / 2048 * 1.2)
 
-    # square plate set into the face, slightly raised with a bevelled edge
     plate_half = R * 0.545
-    qx = np.abs(xx - cx) / plate_half
-    qy = np.abs(yy - cy) / plate_half
-    qq = np.maximum(qx, qy)
+    qq = np.maximum(np.abs(xx - cx), np.abs(yy - cy)) / plate_half
     plate = np.clip((1.0 - qq) / (2.0 / plate_half), 0, 1)
-    h += 0.35 * plate
-    rimline = np.clip(1 - np.abs(qq - 1.0) / 0.012, 0, 1)
-    h += 0.25 * rimline
+    frame = np.clip(1 - np.abs(qq - 1.025) / 0.03, 0, 1) * (qq > 1.0)
+    h += 0.3 * frame
 
-    # cumulative overlay of all tracks in one square -> density
-    dens = overlay_density(tracks, S, cx, cy, plate_half * 0.90)
-    dens = blur(dens / max(dens.max(), 1e-6), S / 2048 * 0.7) * dens.max()
-    inside = plate > 0.5
-    pos = dens[dens > 0.05]
-    lo = np.percentile(pos, 30) if pos.size else 0.0
-    hi = np.percentile(pos, 99.3) if pos.size else 1.0
-    # relative density on a log scale: sparse lines stay dark, repeated lines heat up
-    t = np.clip((np.log1p(dens) - np.log1p(lo)) / max(np.log1p(hi) - np.log1p(lo), 1e-6), 0, 1)
-    t = t * t * (3 - 2 * t)
-    cover = np.clip(dens / 0.6, 0, 1)  # presence of at least part of a track
-    # grooves: shallow for a single pass, deeper where many tracks overlap
-    g = cover * (0.45 + 0.55 * np.sqrt(t))
-    h -= 1.15 * g * plate
-
-    # normals from height
     hs = S / 2048.0
     gy, gx = np.gradient(h)
     strength = 9.0 * hs
@@ -183,7 +195,6 @@ def build_medal(data, S=2048, metal="gold"):
     spec = np.clip(nx * Hv[0] + ny * Hv[1] + nz * Hv[2], 0, 1) ** 60
     spec2 = np.clip(nx * Hv[0] + ny * Hv[1] + nz * Hv[2], 0, 1) ** 8
 
-    # brushed radial anisotropy: faint angular streaks
     ang = np.arctan2(dy, dx)
     brush = (np.sin(ang * 180.0) * 0.5 + np.sin(ang * 437.0 + 1.3) * 0.3 + np.sin(ang * 911.0 + 0.4) * 0.2)
     brush = brush * 0.035 * np.clip(1 - np.abs(rr - 0.5), 0, 1)
@@ -195,29 +206,37 @@ def build_medal(data, S=2048, metal="gold"):
         base = np.array([0.80, 0.82, 0.85], dtype=np.float32)
         dark = np.array([0.30, 0.32, 0.36], dtype=np.float32)
 
-    # ambient occlusion inside grooves
-    ao = 1.0 - 0.45 * blur(g, S / 2048 * 2.0)
-
     shade = 0.38 + 0.62 * diff + brush
     col = dark[None, None, :] + (base - dark)[None, None, :] * np.clip(shade, 0, 1.25)[..., None]
-    col *= ao[..., None]
     col += spec[..., None] * np.array([1.0, 0.97, 0.88], dtype=np.float32) * 0.85
     col += spec2[..., None] * 0.10
-    # soft environment reflection band across the face
     band = np.exp(-((dx * 0.7 + dy + 0.35) ** 2) / 0.05) * 0.10
     col += band[..., None]
 
-    # density heat layer inside the grooves: hotter where more tracks overlap
-    heat = heat_colors(np.sqrt(t))
-    # dark engraved groove everywhere a track passed
-    groove = cover * plate
-    col = col * (1 - 0.55 * groove[..., None]) + np.array([0.30, 0.15, 0.04], np.float32) * (0.55 * groove[..., None])
-    glow = (cover ** 0.8) * (t ** 1.3) * plate
-    halo = blur(glow, S / 2048 * 4.0)
-    col = col * (1 - 0.95 * glow[..., None]) + heat * (0.95 * glow[..., None])
-    col += heat * (0.30 * halo * (1 - glow))[..., None]
-    # hot core light on the densest grooves
-    col += np.array([1.0, 0.92, 0.75], np.float32) * (0.25 * np.clip((t - 0.75) / 0.25, 0, 1) * cover * plate)[..., None]
+    # ---- heatmap plate ----
+    dens = density_cov(tracks, S, cx, cy, plate_half * 0.90, ss=3, width_frac=0.0038)
+    pos = dens[dens > 0.05]
+    hi = np.percentile(pos, 99.6) if pos.size else 1.0
+    t = np.clip(dens / hi, 0, 1)
+    cover = np.clip(dens / 0.5, 0, 1)
+    pb = np.ones_like(col) * np.array([0.10, 0.035, 0.012], np.float32)
+    inset = np.clip((qq - 0.965) / 0.035, 0, 1) * plate * np.clip(-(dx + dy) * 1.2, 0, 1)
+    pb *= (1 - 0.35 * inset)[..., None]
+    o = max(1, int(round(S / 1080)))
+    g = cover
+    sh = np.roll(np.roll(g, o, 0), o, 1)
+    hl = np.roll(np.roll(g, -o, 0), -o, 1)
+    pb = pb * (1 - 0.12 * np.clip(sh - g, 0, 1)[..., None])
+    pb = pb + 0.06 * np.clip(hl - g, 0, 1)[..., None] * np.array([1.0, 0.8, 0.5], np.float32)
+    hc = heat_colors_v4(t)
+    inten = cover * (0.55 + 0.45 * t)
+    out = pb + hc * inten[..., None]
+    halo = blur(cover * t ** 2.0, S / 1080 * 3.0)
+    out += heat_colors_v4(np.clip(t + 0.15, 0, 1)) * (0.22 * halo)[..., None]
+    out += np.array([1.0, 0.97, 0.9], np.float32) * (0.35 * cover * np.clip((t - 0.85) / 0.15, 0, 1))[..., None]
+    out = np.clip(out, 0, 1)
+    m = plate[..., None]
+    col = col * (1 - m) + out * m
 
     col = np.clip(col, 0, 1)
     rgba = np.dstack([col, alpha]).astype(np.float32)
@@ -277,14 +296,15 @@ def share_card(medal, data, W=1080, H=1920):
     y += 130
     stats = data["medal"]["cardStats"]
     n = len(stats)
-    gap = 18
-    bw = (W - 2 * m - 80 - gap * (n - 1)) / n
-    x = m + 40
-    for s in stats:
-        d.rounded_rectangle([x, y, x + bw, y + 190], radius=30, fill=(255, 255, 255))
-        d.text((x + bw / 2, y + 78), s["value"], font=fx(74), fill=(10, 10, 10), anchor="mm")
-        d.text((x + bw / 2, y + 142), s["label"], font=fb(28), fill=(60, 60, 60), anchor="mm")
-        x += bw + gap
+    # typographic stats line, no boxes: big numbers separated by thin rules
+    cw = (W - 2 * m - 80) / n
+    for i, s_ in enumerate(stats):
+        cx_ = m + 40 + cw * (i + 0.5)
+        d.text((cx_, y + 70), s_["value"], font=fx(92), fill=(255, 255, 255), anchor="mm")
+        d.text((cx_, y + 140), s_["label"].upper(), font=fb(28), fill=(255, 222, 208), anchor="mm")
+        if i:
+            xr = m + 40 + cw * i
+            d.line([(xr, y + 24), (xr, y + 160)], fill=(255, 170, 130), width=3)
     d.text((W / 2, H - m - 52), data["medal"]["footer"], font=fb(28), fill=(255, 226, 214), anchor="mm")
     return bg
 
@@ -293,7 +313,9 @@ if __name__ == "__main__":
     data = json.load(open(sys.argv[1]))
     out = sys.argv[2]
     os.makedirs(out, exist_ok=True)
-    medal, n = build_medal(data, metal=data.get("medal", {}).get("metal", "gold"))
+    size = int(sys.argv[3]) if len(sys.argv) > 3 else 2160
+    medal, n = build_medal(data, S=size, metal=data.get("medal", {}).get("metal", "gold"))
     medal.save(os.path.join(out, "medal.png"), optimize=True)
-    share_card(medal, data).save(os.path.join(out, "medal-share.jpg"), quality=90, optimize=True)
+    medal.resize((1200, 1200), Image.Resampling.LANCZOS).save(os.path.join(out, "medal-web.png"), optimize=True)
+    share_card(medal, data).save(os.path.join(out, "medal-share.jpg"), quality=92, optimize=True, subsampling=0)
     print(f"medal: {n} tracks overlaid in one square")

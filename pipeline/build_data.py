@@ -81,6 +81,54 @@ def process_latlngs(latlngs, trim_m=500, N=96):
     return out
 
 
+def start_minute(a):
+    s = a.get("start") or ""
+    try:
+        return int(s[11:13]) * 60 + int(s[14:16])
+    except Exception:
+        return None
+
+
+def visuals(cfg, acts):
+    """Per-day, per-activity and per-month series for the v4 visualizations (no coordinates)."""
+    year = cfg["year"]
+    d0 = dt.date(year, 1, 1)
+    ndays = (dt.date(year + 1, 1, 1) - d0).days
+    days = [{"km": 0.0, "sec": 0, "elev": 0, "n": 0, "types": {}} for _ in range(ndays)]
+    for a in acts:
+        i = (dt.date.fromisoformat(a["date"]) - d0).days
+        if not 0 <= i < ndays:
+            continue
+        d = days[i]
+        d["km"] += a["km"]; d["sec"] += a["sec"]; d["elev"] += a["elev"]; d["n"] += 1
+        g = SPORT_GROUP.get(a["type"], a["type"])
+        d["types"][g] = d["types"].get(g, 0) + 1
+    cal = []
+    cum_elev = 0
+    for i, d in enumerate(days):
+        cum_elev += d["elev"]
+        cal.append({"d": (d0 + dt.timedelta(days=i)).isoformat(), "km": round(d["km"], 1), "sec": d["sec"],
+                    "elev": round(d["elev"]), "cumElev": round(cum_elev), "n": d["n"],
+                    "types": d["types"]})
+    clock = [{"d": a["date"], "t": SPORT_GROUP.get(a["type"], a["type"]), "s": start_minute(a),
+              "km": round(a["km"], 1)} for a in acts if start_minute(a) is not None]
+    groups = []
+    for a in acts:
+        g = SPORT_GROUP.get(a["type"], a["type"])
+        if g not in groups:
+            groups.append(g)
+    ms = []
+    for m in range(1, 13):
+        row = {g: 0.0 for g in groups}
+        for a in acts:
+            if int(a["date"][5:7]) == m:
+                row[SPORT_GROUP.get(a["type"], a["type"])] += a["km"]
+        ms.append({"m": m, "km": {g: round(v, 1) for g, v in row.items()}})
+    everest = cfg.get("everestMeters", 8848.86)
+    return {"calendar": cal, "clock": clock, "monthSports": ms,
+            "everest": {"meters": everest, "times": round(sum(a["elev"] for a in acts) / everest, 1)}}
+
+
 class Intervals:
     def __init__(self):
         key = os.environ.get("INTERVALS_API_KEY")
@@ -190,7 +238,7 @@ def build(cfg, acts, base_dir):
                 used.add(hi)
                 k = {"i": len(used), "title": h["title"], "place": h.get("place", ""), "img": h.get("photo")}
                 break
-        items.append({"d": a["date"], "t": a["type"], "km": jround(a["km"] * 10) / 10, "sec": a["sec"], "el": a["elev"],
+        items.append({"d": a["date"], "t": a["type"], "n": a.get("name") or "", "s": start_minute(a), "km": jround(a["km"] * 10) / 10, "sec": a["sec"], "el": a["elev"],
                       "cKm": jround(ck), "cHr": jround(ch / 3600), "cN": cn, "p": a["pts"], "k": k})
     # renumber highlights in chronological order
     n = 0
@@ -291,6 +339,8 @@ def main():
         else:
             sys.exit("no activity source")
     data = build(cfg, acts, base)
+    kept = [a for a in acts if a["date"].startswith(str(cfg["year"]))]
+    data["viz"] = visuals(cfg, sorted(kept, key=lambda a: a["start"]))
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out, "w") as f:
         json.dump(data, f, separators=(",", ":"), ensure_ascii=False)

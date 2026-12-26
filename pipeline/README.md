@@ -1,13 +1,13 @@
 # Year in motion: build pipeline
 
-A mobile recap page (full-screen cards), a medal engraved with every GPS track of the year, and five 9:16 Story MP4s.
+A mobile recap page (full-screen cards), a medal with every GPS track of the year overlaid as a luminous heatmap, a final screen where the key tracks morph one into the next, and seven 9:16 Story MP4s.
 Data and rendering are separate:
 
 | Stage | Script | Output |
 |---|---|---|
 | Data | `build_data.py` | `site/data.json` (privacy-trimmed, normalised tracks + all stats) |
-| Medal | `medal.py` | `site/medal.png` (2048 px, transparent), `site/medal-share.jpg` (1080x1920), `site/medal-web.png` |
-| Stories | `render_stories.js` | `site/story-1.mp4` ... `site/story-5.mp4` |
+| Medal | `medal.py` | `site/medal.png` (2160 px heatmap), `site/medal-share.jpg` (1080x1920), `site/medal-web.png` |
+| Stories | `render_stories.js` | `site/story-1.mp4` ... `site/story-7.mp4` |
 | All | `build.py` | runs the stages above, copies highlight photos, zips the stories |
 
 ## Run it
@@ -60,3 +60,10 @@ python3 pipeline/build.py --config pipeline/config.micmer.json --processed data/
 ```
 
 Climb rules live in `config.<name>.json` under `rituals.climbs` (bottom point, top point, tolerances, minimum altitude gain, optional continuation point).
+
+## v4 additions
+
+- `build_data.py` adds `viz` to `data.json`: a day-by-day calendar (km, elevation, cumulative elevation), start-time minutes, monthly km by sport, and Everest multiples. The page draws them in `viz.js`: a 365-day ring of spokes, the elevation stacked as a mountain with Everest contours, sport bubbles sized by km, a 24 h start-time clock, and monthly km as a flowing stream.
+- `build_rituals.py` stores each climb pass's final ascent (`asc`, `ascLen`), drawn as overlaid traces with a dot-per-climb timeline.
+- `medal.py` renders a 2160 px luminous heatmap on a dark square plate, with only a faint relief.
+- The last screen (`?story=7` for the video) morphs the key tracks one into the next; a tap pauses it on the activity shown.

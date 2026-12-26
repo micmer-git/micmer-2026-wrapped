@@ -52,85 +52,258 @@
     $("introHello").innerHTML = "Hey <b>" + data.name.split(" ")[0] + "</b>,<br>" + data.year + " looked like this";
     $("introYear").textContent = data.year;
     $("introMeta").textContent = fmtNum(t.gpsTracks) + " GPS tracks · " + fmtLong(data.dateRange.start) + " – " + fmtLong(data.dateRange.end).replace(", " + data.year, "");
-    ["totalsPill", "sportsPill", "journeyPill", "momentsPill", "finalePill"].forEach(id => $(id).textContent = pill);
+    ["totalsPill", "sportsPill", "journeyPill", "momentsPill", "finalePill", "morphPill"].forEach(id => $(id).textContent = pill);
     document.querySelectorAll(".foot").forEach(f => f.textContent = data.footer || "made from my Strava/Intervals data");
 
     $("totKm").textContent = fmtNum(t.km);
-    $("totTiles").innerHTML =
-      tile("Moving time", fmtNum(t.hours), "h", "hours on the move", .2) +
-      tile("Activities", fmtNum(t.activities), "", fmtNum(t.gpsTracks) + " with a GPS track", .3) +
-      tile("Climbing", fmtNum(t.elev), "m", "metres of elevation gain", .4) +
-      tile("Active days", fmtNum(t.activeDays), "", "days with an activity", .5) +
-      tile("Longest streak", fmtNum(data.streak.days), "days", "in a row, " + fmtDate(data.streak.start) + " – " + fmtDate(data.streak.end), .6, true);
+    if ($("ritualsPill")) $("ritualsPill").textContent = pill;
+    $("finaleTitle").textContent = data.medal.cardTitle;
+    buildV4Static();
 
-    const maxKm = Math.max(...data.sports.map(s => s.km), 1);
-    $("sportRows").innerHTML = data.sports.map((s, i) =>
-      '<div class="srow"><div class="nm">' + (SPORT_SUM[s.sport] || s.sport) + "<em>" + s.count + "× · " + s.hours.toFixed(1) + ' h</em></div>' +
-      '<div class="bar"><i style="--w:' + Math.max(2, s.km / maxKm * 100).toFixed(1) + "%;--d:" + (0.3 + i * 0.12).toFixed(2) + 's"></i></div>' +
-      '<div class="km">' + fmtNum(s.km) + "<small>km</small></div></div>").join("");
-    const maxM = Math.max(...data.months.map(m => m.km), 1);
-    $("mchart").innerHTML = data.months.map((m, i) => '<div class="m' + (m.m === data.bigMonth.m ? " top" : "") + '"><i style="--h:' + Math.max(3, m.km / maxM * 100).toFixed(1) + "%;--d:" + (0.5 + i * 0.06).toFixed(2) + 's"></i></div>').join("");
-    $("mlabels").innerHTML = data.months.map(m => "<span>" + MONTHS[m.m - 1][0] + "</span>").join("");
-    $("mnote").textContent = "Biggest month: " + MONTHS[data.bigMonth.m - 1] + ", " + fmtNum(data.bigMonth.km) + " km in " + data.bigMonth.n + " activities.";
+    const names = ["The year in full", "Sports and months", "The GPS journey", "Top moments", "The medal", "My rituals", "One track into the next"];
+    $("slist").innerHTML = names.map((n, i) => '<a class="sitem" href="story-' + (i + 1) + '.mp4" download="story-' + (i + 1) + '.mp4"><span class="no">' + (i + 1) + '</span><span class="tt">' + n + '<small>story-' + (i + 1) + '.mp4 · 1080×1920</small></span><span class="go">↓</span></a>').join("");
+    fillBars();
+  }
 
+
+  // ================= v4: visualizations, moments line, rituals, morph =================
+  const VZ = window.WrappedViz;
+  const vizProgress = { 1: 1, 2: 1, 5: 1 };
+  const vizStart = {};
+  const VIZ_DUR = 2600;
+  function drawViz(screen, p) {
+    if (!data || !VZ) return;
+    if (screen === 1) {
+      VZ.drawYearRing($("yearRing"), data, p);
+      VZ.drawMountain($("elevMtn"), data, p);
+    } else if (screen === 2) {
+      VZ.drawSports($("sportViz"), data, p);
+      VZ.drawStream($("streamViz"), data, p);
+    } else if (screen === 5 && data.rituals) {
+      data.rituals.climbs.forEach((c, i) => { const cv = $("ritCv" + i); if (cv) VZ.drawRitual(cv, c, p, {}); });
+    }
+  }
+  function animateViz(screen) {
+    if (STORY) return;
+    if (REDUCED) { drawViz(screen, 1); return; }
+    const t0 = performance.now();
+    const step = now => {
+      const p = clamp((now - t0) / VIZ_DUR);
+      drawViz(screen, p);
+      if (p < 1 && current === screen) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  function buildV4Static() {
+    const t = data.totals;
+    $("totSub").textContent = fmtNum(t.hours) + " hours · " + fmtNum(t.activities) + " activities";
+    $("lgStreak").textContent = fmtNum(data.streak.days) + "-day streak";
+    const rest = data.viz.calendar.filter(d => d.n === 0 && d.d <= data.dateRange.end).length;
+    $("lgRest").textContent = rest + (rest === 1 ? " rest day" : " rest days");
+    $("lgActive").textContent = fmtNum(data.totals.activeDays) + " active days";
+
+    // moments along the year line
     const photoFor = (date, type) => {
       const it = items.find(x => x.d === date && x.t === type && x.k && x.k.img);
       return it ? it.k.img : null;
     };
-    const row = (m, i, kind) => {
+    const ms = data.moments.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+    const nDays = data.viz.calendar.length;
+    const pos = ms.map(m => (VZ.dayOfYear(m.date) + 0.5) / nDays);
+    // spread overlapping labels vertically while keeping order
+    const gap = 1 / (ms.length + 0.2);
+    const ys = pos.map(v => 0.06 + v * 0.88);
+    for (let it = 0; it < 60; it++) {
+      for (let i = 1; i < ys.length; i++) {
+        const d = ys[i] - ys[i - 1];
+        if (d < gap) { const push = (gap - d) / 2; ys[i - 1] -= push; ys[i] += push; }
+      }
+      ys[0] = Math.max(ys[0], 0.07); ys[ys.length - 1] = Math.min(ys[ys.length - 1], 0.93);
+    }
+    $("momentsLine").innerHTML = ms.map((m, i) => {
       const img = photoFor(m.date, m.type);
-      const left = img ? '<img class="th" src="' + img + '" alt="">' : '<div class="badge">' + (kind === "marathon" ? "42K" : fmtNum(m.km)) + "</div>";
-      const big = kind === "marathon" ? m.time + "<small>finish time</small>" : fmtNum(m.km) + " km<small>" + fmtNum(m.elev) + " m climbed</small>";
-      const sub = [fmtLong(m.date), kind === "marathon" ? fmtNum(m.elev) + " m climbed" : fmtDur(m.sec), m.note].filter(Boolean).join(" · ");
-      return '<div class="mrow rv" style="--d:' + (0.1 + i * 0.1).toFixed(2) + 's">' + left + '<div class="tx"><div class="l">' + m.label + '</div><div class="s">' + sub + '</div></div><div class="big">' + big + "</div></div>";
-    };
-    const mar = data.moments.filter(m => m.kind === "marathon");
-    const rid = data.moments.filter(m => m.kind !== "marathon");
-    $("marathons").innerHTML = mar.map((m, i) => row(m, i, "marathon")).join("");
-    $("rides").innerHTML = rid.map((m, i) => row(m, i + mar.length, "ride")).join("");
-
-    $("finaleTitle").textContent = data.medal.cardTitle;
-    $("finaleSub").textContent = fmtNum(data.medal.tracks) + " GPS tracks, all overlaid in one square.";
-    $("finaleTiles").innerHTML =
-      tile("Distance", fmtNum(t.km), "km", "", 0) +
-      tile("Moving time", fmtNum(t.hours), "h", "", 0) +
-      tile("Activities", fmtNum(t.activities), "", "", 0) +
-      tile("Climbing", fmtNum(t.elev), "m", "", 0);
+      const ph = img ? '<img class="ph" src="' + img + '" alt="">' : '<div class="ph"></div>';
+      const big = m.kind === "marathon" ? m.time : fmtNum(m.km) + " km";
+      const bigLabel = m.kind === "marathon" ? "finish time" : "+" + fmtNum(m.elev) + " m";
+      const sub = m.kind === "marathon"
+        ? fmtNum(m.km) + " km · +" + fmtNum(m.elev) + " m"
+        : fmtDur(m.sec) + (m.note ? " · " + m.note : "");
+      return '<div class="mtev rv" style="top:' + (ys[i] * 100).toFixed(2) + "%;--d:" + (0.1 + i * 0.12).toFixed(2) + 's">' +
+        ph + '<div class="tx"><div class="dt">' + fmtDate(m.date) + " · " + (SPORT[m.type] || m.type) + '</div><div class="nm">' + m.label + '</div><div class="sb">' + sub + "</div></div>" +
+        '<div class="big">' + big + "<small>" + bigLabel + "</small></div></div>";
+    }).join("");
 
     // rituals
     if (data.rituals) {
-      $("ritualsPill").textContent = pill;
-      const ML = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
       const short = iso => MONTHS[+iso.slice(5, 7) - 1] + " " + (+iso.slice(8, 10));
-      const strip = months => {
-        const mx = Math.max(...months, 1);
-        return '<div class="rstrip">' + months.map(v => '<div class="m' + (v === mx ? " top" : "") + '"><i style="--h:' + (v / mx * 100).toFixed(1) + '%;height:calc(var(--h) * 1)"></i></div>').join("") + '</div>'
-          + '<div class="rlabels">' + ML.map(m => '<span>' + m + '</span>').join("") + '</div>';
-      };
       $("ritualClimbs").innerHTML = data.rituals.climbs.map((c, ci) => {
         const best = [];
         if (c.best.Run) best.push("run " + c.best.Run.time);
         if (c.best.Ride) best.push("ride " + c.best.Ride.time);
-        const cont = c.continued ? " · " + c.continued.passes + " continued to " + c.continued.label : "";
-        return '<div class="rclimb rv" style="--d:' + (0.1 + ci * 0.15) + 's"><span class="pill">' + (ci === 0 ? "Climb ritual" : "City climb") + '</span>'
-          + '<div class="rhead"><div><div class="nm">' + c.name + '</div><div class="sb">' + c.sub + '</div></div><div class="big">' + c.passes + '<small>climbs</small></div></div>'
-          + '<div class="rsplit"><span><b>' + c.runs + '</b>runs</span><span><b>' + c.rides + '</b>rides</span><span><b>' + fmtNum(c.elevTotal) + '</b>m climbed</span></div>'
-          + '<div class="rmeta">' + short(c.first) + " – " + short(c.last) + " · fastest " + best.join(", ") + cont + '</div>'
-          + strip(c.months) + '</div>';
+        const cont = c.continued ? " · " + c.continued.passes + " on to " + c.continued.label : "";
+        return '<div class="rit rv" style="--d:' + (0.1 + ci * 0.15) + 's"><div class="rh"><div><div class="nm">' + c.name + '</div><div class="sb">' + c.sub + " · " + c.runs + " runs, " + c.rides + ' rides</div></div><div class="big">' + c.passes + '<small>climbs</small></div></div>'
+          + '<div class="rm">' + short(c.first) + " – " + short(c.last) + " · fastest " + best.join(", ") + cont + "</div>"
+          + '<canvas id="ritCv' + ci + '" aria-label="Every climb of ' + c.name + ' as an overlaid profile, and one dot per climb across the year"></canvas></div>';
       }).join("");
+      const c0 = data.rituals.climbs.find(c => c.continued);
+      $("lgCont").innerHTML = c0 ? '<i class="ring"></i>on to ' + c0.continued.label : "";
       const so = data.rituals.sorsi;
-      if (so) {
-        const dots = so.days.map(d => '<div class="sd ' + (d.kind === "sweets" ? "sweets" : (d.published ? "" : "unpub")) + '"><i></i><span>' + short(d.date).replace(" ", "<br>") + '</span></div>').join("");
-        $("ritualSorsi").innerHTML = '<div class="rsorsi rv" style="--d:.4s"><span class="pill">Coffee stops</span>'
-          + '<div class="rhead"><div><div class="nm">' + so.place + '</div><div class="sb">Days with a coffee photo in the archive</div></div><div class="big">' + so.coffeeStopDays + '<small>days</small></div></div>'
-          + '<div class="sdots">' + dots + '</div>'
-          + '<div class="rmeta">' + short(so.first) + " – " + short(so.last) + " · " + so.publishedCups + " cups on the Sorsi page · " + so.sweetsOnlyDays + " day of sweets only</div></div>";
-      }
+      $("ritualSorsi").innerHTML = so ? '<b>' + so.coffeeStopDays + "</b> coffee days at " + so.place : "";
     }
-    const names = ["The year in numbers", "Sport mix", "The GPS journey", "Top moments", "The medal", "My rituals"];
-    $("slist").innerHTML = names.map((n, i) => '<a class="sitem" href="story-' + (i + 1) + '.mp4" download="story-' + (i + 1) + '.mp4"><span class="no">' + (i + 1) + '</span><span class="tt">' + n + '<small>story-' + (i + 1) + '.mp4 · 1080×1920</small></span><span class="go">↓</span></a>').join("");
-    fillBars();
+
+    // finale stats as a typographic line
+    $("finaleStats").innerHTML = data.medal.cardStats.map(s => "<div><div class=\"v\">" + s.value + "</div><div class=\"l\">" + s.label + "</div></div>").join("");
+    $("finaleSub").textContent = fmtNum(data.medal.tracks) + " GPS tracks, overlaid as one heatmap.";
   }
+
+  // ---------------- morph finale ----------------
+  const mcard = $("mcard");
+  const mcanvas = $("morphStage");
+  const mctx = mcanvas.getContext("2d");
+  let MW = 0, MH = 0, MDPR = 1;
+  let morphKeys = [], mPhotos = {};
+  const MP = { intro: 2600, hold: 1500, morph: 2100 }; // ~3.6 s per activity
+  let mClock = 0, mPlaying = false, mPaused = false, mLast = 0, mPauseIdx = -1, mPauseBlend = 0;
+  function mresize() {
+    const r = mcard.getBoundingClientRect();
+    MW = Math.round(r.width); MH = Math.round(r.height);
+    MDPR = STORY ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    mcanvas.width = Math.round(MW * MDPR); mcanvas.height = Math.round(MH * MDPR);
+    mctx.setTransform(MDPR, 0, 0, MDPR, 0, 0);
+    if (data) renderMorph();
+  }
+  function buildMorph() {
+    morphKeys = items.filter(it => it.k);
+    const host = $("mphotos");
+    host.innerHTML = ""; mPhotos = {};
+    morphKeys.forEach(it => {
+      if (it.k.img) {
+        const d = document.createElement("div"); d.className = "photo";
+        const img = document.createElement("img"); img.src = it.k.img; img.alt = ""; img.decoding = "async";
+        d.appendChild(img); host.appendChild(d);
+        mPhotos[it.k.i] = d;
+      }
+    });
+    $("mintroSub").textContent = morphKeys.length + " key days, one line slowly becoming the next.";
+  }
+  function morphState() {
+    // returns {a, b, f, introA}: shape = lerp(key a, key b, f)
+    const n = morphKeys.length;
+    const per = MP.hold + MP.morph;
+    const t = mClock;
+    const introA = t < MP.intro ? 1 : 1 - easeInOut(clamp((t - MP.intro) / 1200));
+    const tt = Math.max(0, t - MP.intro * 0.6);
+    const cyc = tt % (per * n);
+    const i = Math.floor(cyc / per);
+    const u = cyc - i * per;
+    let f = u <= MP.hold ? 0 : easeInOut((u - MP.hold) / MP.morph);
+    return { a: i % n, b: (i + 1) % n, f, introA, cyclePos: cyc / (per * n) };
+  }
+  function drawShape(pts, g, style) {
+    mctx.save();
+    mctx.lineCap = "round"; mctx.lineJoin = "round";
+    mctx.beginPath();
+    for (let i = 0; i < N; i++) {
+      const x = g.cx + pts[i * 2] / 1000 * g.R, y = g.cy + pts[i * 2 + 1] / 1000 * g.R;
+      if (i === 0) mctx.moveTo(x, y); else mctx.lineTo(x, y);
+    }
+    mctx.globalAlpha = style.alpha;
+    mctx.strokeStyle = style.color; mctx.lineWidth = style.width;
+    if (style.shadow) { mctx.shadowColor = style.shadow; mctx.shadowBlur = style.blur || 12; }
+    mctx.stroke();
+    // start dot
+    mctx.shadowBlur = 0;
+    mctx.fillStyle = style.color;
+    mctx.beginPath(); mctx.arc(g.cx + pts[0] / 1000 * g.R, g.cy + pts[0] / 1000 * g.R, style.width * 1.25, 0, Math.PI * 2); mctx.fill();
+    mctx.restore();
+  }
+  function renderMorph() {
+    if (!data || !MW || !morphKeys.length) return;
+    const n = morphKeys.length;
+    mctx.setTransform(MDPR, 0, 0, MDPR, 0, 0);
+    mctx.clearRect(0, 0, MW, MH);
+    const st = morphState();
+    let a = st.a, b = st.b, f = st.f;
+    if (mPaused && mPauseIdx >= 0) { a = mPauseIdx; b = mPauseIdx; f = 0; }
+    const A = morphKeys[a].p, B = morphKeys[b].p;
+    const pts = new Array(N * 2);
+    for (let j = 0; j < N * 2; j++) pts[j] = A[j] + (B[j] - A[j]) * f;
+    const shown = f < 0.5 ? a : b;
+    const it = morphKeys[shown];
+    // photo: only when paused, or faintly while a key is held
+    let photoA = 0;
+    const target = mPaused ? 1 : 0;
+    mPauseBlend += (target - mPauseBlend) * (STORY ? 1 : 0.18);
+    if (Math.abs(target - mPauseBlend) < 0.01) mPauseBlend = target;
+    for (const k in mPhotos) {
+      const on = morphKeys[shown].k.i === +k ? 1 : 0;
+      const al = on * mPauseBlend;
+      mPhotos[k].style.opacity = al.toFixed(3);
+      mPhotos[k].style.visibility = al > 0.002 ? "visible" : "hidden";
+      photoA = Math.max(photoA, al);
+    }
+    const g = { cx: MW * 0.5, cy: MH * (mPaused || mPauseBlend > 0.3 ? 0.40 : 0.45), R: Math.min(MW * 0.37, MH * 0.23) };
+    const S = STORY ? MW / 1080 : 1;
+    g.R *= 1;
+    drawShape(pts, g, { alpha: 0.96, color: "#ffffff", width: (STORY ? 9 : 4.2) * S, shadow: photoA > 0.2 ? "rgba(0,0,0,.5)" : "rgba(255,140,60,.35)", blur: 16 * S });
+
+    // labels
+    const pausedView = mPauseBlend;
+    $("mintro").style.opacity = (st.introA * (1 - pausedView)).toFixed(3);
+    const live = $("mlive");
+    live.style.opacity = ((1 - st.introA) * (1 - pausedView) * (f < 0.5 ? 1 - f * 1.2 : (f - 0.5) * 1.2)).toFixed(3);
+    $("mliveDate").textContent = fmtLong(morphKeys[shown].d) + " · " + (SPORT[morphKeys[shown].t] || morphKeys[shown].t);
+    $("mliveTitle").textContent = morphKeys[shown].k.title;
+    const mp = $("mpause");
+    mp.classList.toggle("show", mPaused);
+    if (mPaused) {
+      const k = morphKeys[shown];
+      $("mpIdx").textContent = fmtLong(k.d) + " · highlight " + k.k.i + "/" + n;
+      $("mpTitle").textContent = k.k.title;
+      $("mpPlace").textContent = k.k.place || "";
+      $("mpStats").innerHTML = [k.km.toFixed(1) + " km", fmtDur(k.sec), k.el ? "+" + fmtNum(k.el) + " m" : "", SPORT[k.t] || k.t].filter(Boolean).map(s => "<span>" + s + "</span>").join("");
+    }
+    $("mhint").style.opacity = mPaused ? "0" : "0.7";
+    $("mcount").textContent = (shown + 1) + " / " + n;
+    $("mprogFill").style.width = (st.cyclePos * 100).toFixed(2) + "%";
+  }
+  function mframe(ts) {
+    if (!mPlaying) return;
+    const dt = mLast ? Math.min(100, ts - mLast) : 16.7;
+    mLast = ts;
+    if (!mPaused) mClock += dt;
+    renderMorph();
+    requestAnimationFrame(mframe);
+  }
+  function startMorph() {
+    if (REDUCED && !mPaused) { mPaused = true; mPauseIdx = 0; }
+    if (!mPlaying) { mPlaying = true; mLast = 0; requestAnimationFrame(mframe); }
+  }
+  function stopMorph() { mPlaying = false; }
+  function toggleMorphPause() {
+    if (!mPaused) {
+      const st = morphState();
+      mPauseIdx = st.f < 0.5 ? st.a : st.b;
+      mPaused = true;
+    } else {
+      // resume from the paused activity, at the start of its hold
+      const per = MP.hold + MP.morph;
+      const n = morphKeys.length;
+      const tt = Math.max(0, mClock - MP.intro * 0.6);
+      const base = Math.floor(tt / (per * n)) * per * n;
+      mClock = MP.intro * 0.6 + base + mPauseIdx * per + 200;
+      mPaused = false; mPauseIdx = -1;
+    }
+    renderMorph();
+  }
+  mcard.addEventListener("click", e => {
+    if (STORY) return;
+    if (e.target.closest("a, button")) return;
+    const r = mcard.getBoundingClientRect();
+    const fx = (e.clientX - r.left) / r.width;
+    if (fx < 0.26 || fx > 0.74) return; // side taps navigate
+    toggleMorphPause();
+  });
 
   // ---------------- deck navigation ----------------
   const deck = $("deck");
@@ -206,7 +379,7 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (data) renderJourney(clock);
   }
-  window.addEventListener("resize", resize);
+  window.addEventListener("resize", () => { resize(); mresize(); [1, 2, 5].forEach(k => drawViz(k, 1)); });
 
   function geom(key) {
     const s = STORY ? W / 1080 : 1;
@@ -458,14 +631,18 @@
       if (en.isIntersecting && en.intersectionRatio > 0.55) {
         current = i;
         en.target.classList.add("in");
+        const firstSeen = !seen.has(i);
         seen.add(i);
         if (i === 3) startJourney(false); else stopJourney();
+        if (i === 7) startMorph(); else stopMorph();
+        if ((i === 1 || i === 2 || i === 5) && firstSeen) animateViz(i);
+        else if (i === 1 || i === 2 || i === 5) drawViz(i, 1);
       }
     });
   }, { root: deck, threshold: [0.55] });
 
   // ---------------- story rendering ----------------
-  const SDUR = { 1: 14000, 2: 14000, 3: 0, 4: 15000, 5: 14000, 6: 16000 };
+  const SDUR = { 1: 14000, 2: 14000, 3: 0, 4: 15000, 5: 14000, 6: 16000, 7: 0 };
   function rv(el, p) {
     const e = easeOut(clamp(p));
     el.style.opacity = e.toFixed(3);
@@ -482,27 +659,22 @@
     const sec = document.querySelector('.screen[data-screen="' + storyScreen() + '"]');
     if (STORY === 1) {
       storyReveal(sec, t, 200, 160);
-      const tot = data.totals;
-      countUp($("totKm"), tot.km, (t - 500) / 2200);
-      const tiles = $("totTiles").querySelectorAll(".tile .v");
-      const vals = [tot.hours, tot.activities, tot.elev, tot.activeDays, data.streak.days];
-      tiles.forEach((v, i) => {
-        const small = v.querySelector("small");
-        const n = vals[i] * easeOut(clamp((t - 1400 - i * 250) / 1800));
-        v.firstChild.nodeValue = fmtNum(n);
-        if (small && v.firstChild === small) {}
-      });
+      countUp($("totKm"), data.totals.km, (t - 500) / 2200);
+      drawViz(1, clamp((t - 600) / 7000));
     } else if (STORY === 2) {
       storyReveal(sec, t, 200, 200);
-      sec.querySelectorAll(".srow .bar i").forEach((b, i) => { b.style.transition = "none"; b.style.width = "calc(var(--w) * " + easeOut(clamp((t - 900 - i * 220) / 1400)).toFixed(3) + ")"; });
-      sec.querySelectorAll(".mchart .m i").forEach((b, i) => { b.style.transition = "none"; b.style.height = "calc(var(--h) * " + easeOut(clamp((t - 2600 - i * 120) / 1200)).toFixed(3) + ")"; });
+      drawViz(2, clamp((t - 500) / 7000));
     } else if (STORY === 3) {
       renderJourney(t);
     } else if (STORY === 4) {
       storyReveal(sec, t, 200, 180);
     } else if (STORY === 6) {
       storyReveal(sec, t, 200, 200);
-      sec.querySelectorAll(".rstrip .m i").forEach((b, i) => { b.style.transition = "none"; b.style.height = "calc(var(--h) * " + easeOut(clamp((t - 900 - i * 60) / 1200)).toFixed(3) + ")"; });
+      drawViz(5, clamp((t - 500) / 8000));
+    } else if (STORY === 7) {
+      mClock = t;
+      mPauseBlend = 0;
+      renderMorph();
     } else if (STORY === 5) {
       storyReveal(sec, t, 200, 260);
       const m = sec.querySelector(".medalwrap");
@@ -512,7 +684,7 @@
       m.style.opacity = p.toFixed(3);
     }
   }
-  function storyScreen() { return [0, 1, 2, 3, 4, 6, 5][STORY]; }
+  function storyScreen() { return [0, 1, 2, 3, 4, 6, 5, 7][STORY]; }
 
   // ---------------- share ----------------
   async function share() {
@@ -541,7 +713,10 @@
     buildStatic();
     buildPhotos();
     buildTimeline();
+    buildMorph();
     resize();
+    mresize();
+    [1, 2, 5].forEach(k => drawViz(k, STORY ? 0 : 1));
     try { await document.fonts.ready; } catch (e) {}
     await Promise.all(Object.values(photoEls).map(p => p.img.decode().catch(() => {})));
     $("btnShare").addEventListener("click", share);
@@ -552,7 +727,9 @@
       sec.classList.add("active");
       sec.classList.add("in");
       resize();
-      const dur = STORY === 3 ? T_END + 600 : SDUR[STORY];
+      mresize();
+      if (STORY === 7) { MP.intro = 1800; MP.hold = 1000; MP.morph = 1600; }
+      const dur = STORY === 3 ? T_END + 600 : STORY === 7 ? MP.intro * 0.6 + morphKeys.length * (MP.hold + MP.morph) + 400 : SDUR[STORY];
       renderStory(0);
       window.wrapped = { duration: dur, renderAt(ms) { renderStory(ms); }, tracksEnd: T_TRACKS_END };
       document.body.dataset.ready = "1";
@@ -572,7 +749,8 @@
       screens[3].scrollIntoView({ behavior: "auto" });
       if (s) { clock = s.start + s.draw * 0.92; setPaused(true); startJourney(false); }
     }
-    window.wrapped = { duration: T_END, keyTimes, seekJourney(ms) { clock = ms; renderJourney(clock); }, goTo };
+    window.wrapped = { duration: T_END, keyTimes, seekJourney(ms) { clock = ms; renderJourney(clock); }, goTo,
+      morph: { pause: toggleMorphPause, seek(ms) { mClock = ms; renderMorph(); }, state() { return { clock: mClock, paused: mPaused, idx: mPauseIdx, st: morphState() }; } } };
     document.body.dataset.ready = "1";
   }
   boot();
