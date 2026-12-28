@@ -172,8 +172,9 @@
     }
     // summit label follows the tip
     const la = clamp((p - 0.6) / 0.4);
-    text(c, "+" + fmtNum(total * prog) + " m", right, top - 12 * u, 22 * u, 900, "#ffffff", "right", la);
-    text(c, "= " + data.viz.everest.times.toFixed(1) + " × EVEREST", right, top + 4 * u, 11 * u, 700, "#ffffff", "right", la, 0.08);
+    // summit label sits in the clear orange sky on the upper-left, never colliding with the white ridge
+    text(c, "+" + fmtNum(total * prog) + " m", left + 36 * u, top + 18 * u, 22 * u, 900, "#ffffff", "left", la);
+    text(c, "= " + data.viz.everest.times.toFixed(1) + " × EVEREST", left + 36 * u, top + 34 * u, 11 * u, 700, "#ffffff", "left", 0.9 * la, 0.08);
   }
 
   // ---------------- 3. sport bubbles + start-time clock ----------------
@@ -182,19 +183,33 @@
     const sports = data.sports;
     const clock = data.viz.clock;
     // layout: bubbles on the left ~ 58% width, clock on the right
-    const clockCx = W * 0.735, clockCy = H * 0.50;
-    const clockR = Math.min(W * 0.225, H * 0.40);
+    let clockCx = W * 0.735, clockCy = H * 0.50;
+    let clockR = Math.min(W * 0.225, H * 0.40);
     // bubbles: circle packing by area ~ km, simple vertical stack of the two big ones + small row
     const maxKm = Math.max(...sports.map(s => s.km), 1);
+    // keep the cycling bubble clear of the clock and its "18" label
     const Rmax = Math.min(W * 0.27, H * 0.33);
-    const rad = s => Math.max(5 * u, Rmax * Math.sqrt(s.km / maxKm));
+    let fit = 1;
+    const rad = s => Math.max(5 * u, Rmax * fit * Math.sqrt(s.km / maxKm));
     const big = sports.slice(0, 2), small = sports.slice(2);
+    // shrink the big bubbles only if the cycling circle would touch the clock's "18" label
+    // 1) move the clock right and shrink it a little, 2) move the bubbles left, 3) only then shrink bubbles
+    const Rc = big[0] ? rad(big[0]) : 0;
+    const need = Rc + 30 * u;
+    let bx = W * 0.30;
+    const clockLeftLimit = () => clockCx - clockR - need;
+    if (clockLeftLimit() < bx) {
+      clockCx = Math.min(W - clockR - 24 * u, clockCx + 0.04 * W);
+      clockR = Math.max(clockR * 0.88, clockR - 0.03 * W);
+    }
+    if (clockLeftLimit() < bx) bx = Math.max(Rc + 4 * u, clockLeftLimit());
+    if (clockLeftLimit() < bx) fit = Math.max(0.6, (clockCx - clockR - 30 * u - bx) / Math.max(1, Rc));
     const bp = easeOut(clamp(p / 0.7));
     const placed = [];
-    if (big[0]) placed.push({ s: big[0], x: W * 0.30, y: H * 0.36, r: rad(big[0]) });
+    if (big[0]) placed.push({ s: big[0], x: bx, y: H * 0.36, r: rad(big[0]) });
     if (big[1]) {
       const r0 = placed[0].r, r1 = rad(big[1]);
-      placed.push({ s: big[1], x: W * 0.30 - r0 * 0.15, y: placed[0].y + r0 + r1 + 4 * u, r: r1 });
+      placed.push({ s: big[1], x: bx - r0 * 0.15, y: placed[0].y + r0 + r1 + 4 * u, r: r1 });
     }
     big.forEach((s, i) => {
       const q = placed[i];
@@ -206,10 +221,15 @@
       c.restore();
       const la = clamp((p - 0.35) / 0.4);
       const tc = "#ffffff";
-      text(c, fmtNum(s.km), q.x, q.y + (i === 0 ? 4 : 2) * u, (i === 0 ? 40 : 28) * u, 900, tc, "center", la);
-      text(c, "KM", q.x, q.y + (i === 0 ? 20 : 16) * u, (i === 0 ? 12 : 10) * u, 700, tc, "center", 0.9 * la, 0.1);
-      text(c, (SPORT_SUM[s.sport] || s.sport).toUpperCase(), q.x, q.y - (i === 0 ? 30 : 18) * u, (i === 0 ? 14 : 12) * u, 800, tc, "center", la, 0.08);
-      text(c, s.count + "× · " + s.hours.toFixed(1) + " h", q.x, q.y + (i === 0 ? 36 : 29) * u, (i === 0 ? 12 : 10.5) * u, 600, tc, "center", 0.9 * la);
+      const qr = q.r;
+      const numSz = Math.min((i === 0 ? 38 : 23) * u, qr * 0.62);
+      const lblSz = Math.min((i === 0 ? 13 : 10.5) * u, qr * 0.25);
+      const kmSz = Math.min((i === 0 ? 11.5 : 9.5) * u, qr * 0.22);
+      const subSz = Math.min((i === 0 ? 11.5 : 9.2) * u, qr * 0.21);
+      text(c, (SPORT_SUM[s.sport] || s.sport).toUpperCase(), q.x, q.y - qr * 0.44, lblSz, 800, tc, "center", la, 0.08);
+      text(c, fmtNum(s.km), q.x, q.y + numSz * 0.22, numSz, 900, tc, "center", la);
+      text(c, "KM", q.x, q.y + numSz * 0.22 + kmSz * 1.25, kmSz, 700, tc, "center", 0.9 * la, 0.1);
+      text(c, s.count + "× · " + Math.round(s.hours) + " h", q.x, q.y + qr * 0.72, subSz, 600, tc, "center", 0.9 * la);
     });
     // small sports: tiny bubbles in a row under the running bubble, labels beneath;
     // when there is no room below (story frame), a compact list under the clock
@@ -220,13 +240,15 @@
       const tight = y > H - 22 * u;
       const la = clamp((p - 0.5) / 0.4);
       if (!tight) {
-        const slot = (W * 0.56) / row.length;
+        const yRow = Math.max(y, clockCy + clockR + 46 * u);
+        const yUse = yRow < H - 22 * u ? yRow : y;
+        const slot = (W * 0.92) / row.length;
         row.forEach((s, i) => {
-          const x = W * 0.03 + slot * (i + 0.5);
+          const x = W * 0.04 + slot * (i + 0.5);
           const r = Math.max(4 * u, Rmax * 0.42 * Math.sqrt(s.km / maxKm)) * bp;
-          c.save(); c.beginPath(); c.arc(x, y - 16 * u, r, 0, Math.PI * 2); c.fillStyle = COL.orange; c.globalAlpha = 0.85; c.fill(); c.restore();
-          text(c, fmtNum(s.km) + " km", x, y + 4 * u, 10.5 * u, 800, COL.ink, "center", la);
-          text(c, (SPORT_SUM[s.sport] || s.sport), x, y + 16 * u, 9.5 * u, 600, COL.ink, "center", 0.8 * la);
+          c.save(); c.beginPath(); c.arc(x, yUse - 16 * u, r, 0, Math.PI * 2); c.fillStyle = COL.orange; c.globalAlpha = 0.85; c.fill(); c.restore();
+          text(c, fmtNum(s.km) + " km", x, yUse + 4 * u, 11 * u, 800, COL.ink, "center", la);
+          text(c, (SPORT_SUM[s.sport] || s.sport), x, yUse + 17 * u, 10 * u, 600, COL.ink, "center", 0.82 * la);
         });
       } else {
         const top0 = clockCy + clockR + 26 * u;
@@ -290,7 +312,7 @@
     text(c, Math.round(early / Math.max(1, clock.length) * 100) + "%", clockCx, clockCy + 4 * u, 30 * u, 900, COL.ink, "center", la);
     text(c, "START BEFORE", clockCx, clockCy + 18 * u, 8.5 * u, 700, COL.ink, "center", 0.85 * la, 0.08);
     text(c, "08:00", clockCx, clockCy + 29 * u, 8.5 * u, 700, COL.ink, "center", 0.85 * la, 0.08);
-    text(c, "START TIMES · 24 H", clockCx, clockCy - clockR - 26 * u, 10 * u, 800, COL.ink, "center", 0.9 * clamp(p * 2), 0.1);
+    text(c, "START TIMES · 24 H", clockCx, clockCy - clockR - 32 * u, 10 * u, 800, COL.ink, "center", 0.9 * clamp(p * 2), 0.1);
   }
 
   // ---------------- 4. monthly stream ----------------
@@ -488,5 +510,193 @@
     });
   }
 
-  window.WrappedViz = { drawYearRing, drawMountain, drawSports, drawStream, drawRitual, setup, text, dayOfYear, MONTHS, COL, fmtNum };
+
+  // ---------------- v5 rituals: three different pictures ----------------
+  const MON3 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function isRideT(t) { return /Ride/.test(t); }
+  function doy(iso) { return dayOfYear(iso); }
+  function monthStarts(year) {
+    const out = [];
+    for (let m = 1; m <= 12; m++) out.push(doy(year + "-" + String(m).padStart(2, "0") + "-01"));
+    return out;
+  }
+  function cup(c, x, y, w, h, fill, stroke, lw) {
+    // x,y = top-left of the cup body
+    c.save();
+    c.beginPath();
+    c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w * 0.86, y + h); c.quadraticCurveTo(x + w * 0.84, y + h * 1.08, x + w * 0.72, y + h * 1.08);
+    c.lineTo(x + w * 0.28, y + h * 1.08); c.quadraticCurveTo(x + w * 0.16, y + h * 1.08, x + w * 0.14, y + h); c.closePath();
+    c.fillStyle = fill; c.fill();
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
+    // handle
+    c.beginPath(); c.arc(x + w * 1.02, y + h * 0.42, h * 0.26, -Math.PI * 0.55, Math.PI * 0.55);
+    c.strokeStyle = stroke || fill; c.lineWidth = lw * 1.2; c.stroke();
+    // saucer
+    c.beginPath(); c.moveTo(x - w * 0.12, y + h * 1.2); c.lineTo(x + w * 1.12, y + h * 1.2);
+    c.lineWidth = lw * 1.3; c.lineCap = "round"; c.stroke();
+    c.restore();
+  }
+
+  function drawRituals(cv, data, p) {
+    const { c, W, H, u } = setup(cv);
+    const R = data.rituals, cl = R.climbs, so = R.sorsi;
+    const year = data.year, N = 365;
+    const ink = COL.ink, orange = COL.orange;
+    const L = 8 * u, Rr = W - 8 * u, Wd = Rr - L;
+    const story = document.body.classList.contains("story");
+    const k = story ? 1.0 : 1.0;
+    const prog = clamp(p);
+    const ease = t => 1 - Math.pow(1 - clamp(t), 3);
+
+    // vertical layout as fractions of H (with top safe padding so 158 never clips)
+    const A0 = 6 * u, A1 = 0.40 * H;        // Gazzaniga block
+    const B0 = 0.43 * H, B1 = 0.75 * H;     // San Vigilio block
+    const C0 = 0.785 * H, C1 = H;           // Sorsi block
+
+    const head = (c0, name, sub, big, bigLabel, y, alpha) => {
+      text(c, name, L, y + 22 * u, 20 * u, 800, ink, "left", alpha);
+      text(c, sub, L, y + 39 * u, 12 * u, 600, ink, "left", 0.72 * alpha);
+      text(c, String(big), Rr, y + 31 * u, 40 * u, 900, ink, "right", alpha);
+      text(c, bigLabel, Rr, y + 44 * u, 10 * u, 700, ink, "right", 0.7 * alpha, 0.08);
+    };
+
+    // ===== A. Gazzaniga -> Orezzo: every climb as a tick on a 365-day strip =====
+    {
+      const g = cl[0];
+      const a = ease(prog / 0.35);
+      head(0, g.name, g.sub, g.passes, "climbs", A0, a);
+      const maxTop = A0 + 56 * u, bot = A1 - 40 * u;
+      const X = dd => L + (dd + 0.5) / N * Wd;
+      const tickW = Math.max(2.2 * u, Wd / N * 0.72);
+      const maxStack = 3;
+      const tickH = Math.min(26 * u, (bot - maxTop - 12 * u) / maxStack);
+      const top = Math.max(maxTop, bot - maxStack * tickH - 18 * u);
+      // baseline band of all days
+      c.save(); c.globalAlpha = 0.22 * a; c.fillStyle = ink;
+      for (let dd = 0; dd < N; dd++) c.fillRect(X(dd) - 0.45 * u, bot - 3 * u, 0.9 * u, 3 * u);
+      c.restore();
+      // month gridlines + labels
+      const ms = monthStarts(year);
+      ms.forEach((s, m) => {
+        const x = L + s / N * Wd;
+        c.save(); c.globalAlpha = 0.14 * a; c.strokeStyle = ink; c.lineWidth = 1;
+        c.beginPath(); c.moveTo(x, top); c.lineTo(x, bot); c.stroke(); c.restore();
+        const e = m < 11 ? ms[m + 1] : N;
+        text(c, MON3[m], L + (s + e) / 2 / N * Wd, bot + 15 * u, 10 * u, 700, ink, "center", 0.7 * a);
+      });
+      // ticks: one per climb, stacked when repeated on the same day
+      const stack = {};
+      const nShow = Math.ceil(g.passList.length * ease((prog - 0.05) / 0.55));
+      g.passList.forEach((e, i) => {
+        if (i >= nShow) return;
+        const dd = doy(e.d);
+        const s = stack[dd] || 0; stack[dd] = s + 1;
+        const y1 = bot - 4 * u - s * tickH, y0 = y1 - tickH + 3 * u;
+        c.save();
+        c.fillStyle = isRideT(e.t) ? orange : ink;
+        c.fillRect(X(dd) - tickW / 2, y0, tickW, y1 - y0);
+        if (e.cont) {
+          c.strokeStyle = "#c98a00"; c.lineWidth = 1.8 * u;
+          c.beginPath(); c.arc(X(dd), y0 - 5 * u, 3.2 * u, 0, Math.PI * 2); c.stroke();
+        }
+        c.restore();
+      });
+      c.save(); c.globalAlpha = 0.35 * a; c.strokeStyle = ink; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(L, bot); c.lineTo(Rr, bot); c.stroke(); c.restore();
+      // legend line
+      const ly = A1 - 8 * u;
+      let lx = L;
+      const lsz = 10 * u;
+      const leg = (col, label, ring) => {
+        c.save();
+        if (ring) { c.strokeStyle = "#c98a00"; c.lineWidth = 1.7 * u; c.beginPath(); c.arc(lx + 4 * u, ly - 3.5 * u, 3.2 * u, 0, Math.PI * 2); c.stroke(); }
+        else { c.fillStyle = col; c.fillRect(lx + 1.5 * u, ly - 9 * u, 4.5 * u, 10.5 * u); }
+        c.restore();
+        text(c, label, lx + 10.5 * u, ly, lsz, 600, ink, "left", 0.85 * a);
+        c.font = "600 " + lsz + "px Barlow, sans-serif";
+        lx += 10.5 * u + c.measureText(label).width + 10 * u;
+      };
+      leg(ink, g.runs + " runs"); leg(orange, g.rides + " rides");
+      if (g.continued) leg(null, g.continued.passes + " to " + g.continued.label, true);
+      const best = [];
+      if (g.best.Run) best.push("run " + g.best.Run.time);
+      if (g.best.Ride) best.push("ride " + g.best.Ride.time);
+      if (best.length && !story) text(c, "best " + best.join(" · "), Rr, ly, lsz, 600, ink, "right", 0.75 * a);
+    }
+
+    // ===== B. San Vigilio: one dot per climb, month by month =====
+    {
+      const s = cl[1];
+      const a = ease((prog - 0.3) / 0.3);
+      head(0, s.name, s.sub, s.passes, "climbs", B0, a);
+      const maxTop = B0 + 54 * u, bot = B1 - 36 * u;
+      const colW = Wd / 12;
+      const byMonth = Array.from({ length: 12 }, () => []);
+      s.passList.forEach(e => byMonth[+e.d.slice(5, 7) - 1].push(e));
+      const maxN = Math.max(...byMonth.map(x => x.length), 1);
+      const perCol = 2;
+      const rows = Math.ceil(maxN / perCol);
+      const dot = Math.min(colW / (perCol + 1.1) / 2, (bot - maxTop) / (rows + 0.6) / 2);
+      const top = Math.max(maxTop, bot - rows * (dot * 2.35) - 10 * u);
+      const nShow = Math.ceil(s.passList.length * ease((prog - 0.35) / 0.5));
+      let seen = 0;
+      byMonth.forEach((arr, m) => {
+        const cx0 = L + colW * m;
+        c.save(); c.globalAlpha = 0.10 * a; c.fillStyle = ink;
+        if (m % 2 === 0) c.fillRect(cx0 + 1 * u, top - 4 * u, colW - 2 * u, bot - top + 4 * u);
+        c.restore();
+        arr.forEach((e, j) => {
+          seen++;
+          if (seen > nShow) return;
+          const r = Math.floor(j / perCol), q = j % perCol;
+          const inRow = Math.min(perCol, arr.length - r * perCol);
+          const x = cx0 + colW / 2 + (q - (inRow - 1) / 2) * (dot * 2.35);
+          const y = bot - dot - 3 * u - r * (dot * 2.35);
+          c.save();
+          c.beginPath(); c.arc(x, y, dot, 0, Math.PI * 2);
+          c.fillStyle = isRideT(e.t) ? orange : ink; c.fill();
+          c.restore();
+        });
+        text(c, MON3[m], cx0 + colW / 2, bot + 15 * u, 10 * u, 700, ink, "center", 0.7 * a);
+      });
+      c.save(); c.globalAlpha = 0.35 * a; c.strokeStyle = ink; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(L, bot); c.lineTo(Rr, bot); c.stroke(); c.restore();
+      const ly = B1 - 4 * u;
+      let lx = L;
+      c.font = "600 " + (11 * u) + "px Barlow, sans-serif";
+      const leg = (col, label) => {
+        c.save(); c.fillStyle = col; c.beginPath(); c.arc(lx + 4.5 * u, ly - 4 * u, 4.2 * u, 0, Math.PI * 2); c.fill(); c.restore();
+        text(c, label, lx + 13 * u, ly, 11 * u, 600, ink, "left", 0.85 * a);
+        lx += 13 * u + c.measureText(label).width + 14 * u;
+      };
+      leg(ink, s.runs + " runs"); leg(orange, s.rides + " rides");
+      const best = [];
+      if (s.best.Run) best.push("run " + s.best.Run.time);
+      if (s.best.Ride) best.push("ride " + s.best.Ride.time);
+      if (best.length && !story) text(c, "fastest " + best.join(" · "), Rr, ly, 11 * u, 600, ink, "right", 0.75 * a);
+    }
+
+    // ===== C. Sorsi e Bocconi: one cup per coffee day =====
+    if (so) {
+      const a = ease((prog - 0.6) / 0.3);
+      const days = so.days.filter(x => x.kind === "coffee");
+      head(0, so.place, "Coffee stops", so.coffeeStopDays, "coffee days", C0, a);
+      const n = days.length;
+      const slot = Wd / Math.max(n, 1);
+      const cw = Math.min(slot * 0.52, (C1 - C0 - 70 * u) * 0.8);
+      const ch = cw * 0.86;
+      const yTop = C0 + 56 * u;
+      days.forEach((x, i) => {
+        const ai = a * clamp((prog - 0.6 - i * 0.03) / 0.25 + 0.2);
+        const cx0 = L + slot * i + (slot - cw) / 2 - cw * 0.06;
+        c.save(); c.globalAlpha = ai;
+        cup(c, cx0, yTop, cw, ch, orange, ink, 1.4 * u);
+        c.restore();
+        const lab = MON3[+x.date.slice(5, 7) - 1] + " " + (+x.date.slice(8, 10));
+        text(c, lab, L + slot * (i + 0.5), yTop + ch * 1.2 + 16 * u, 10 * u, 700, ink, "center", 0.8 * ai);
+      });
+    }
+  }
+
+  window.WrappedViz = { drawYearRing, drawMountain, drawSports, drawStream, drawRitual, drawRituals, setup, text, dayOfYear, MONTHS, COL, fmtNum };
 })();

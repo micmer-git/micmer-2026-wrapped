@@ -80,7 +80,7 @@
       VZ.drawSports($("sportViz"), data, p);
       VZ.drawStream($("streamViz"), data, p);
     } else if (screen === 5 && data.rituals) {
-      data.rituals.climbs.forEach((c, i) => { const cv = $("ritCv" + i); if (cv) VZ.drawRitual(cv, c, p, {}); });
+      const cv = $("ritViz"); if (cv) VZ.drawRituals(cv, data, p);
     }
   }
   function animateViz(screen) {
@@ -96,7 +96,7 @@
   }
   function buildV4Static() {
     const t = data.totals;
-    $("totSub").textContent = fmtNum(t.hours) + " hours · " + fmtNum(t.activities) + " activities";
+    $("totSub").textContent = fmtNum(t.hours) + " h · " + fmtNum(t.activities) + " activities";
     $("lgStreak").textContent = fmtNum(data.streak.days) + "-day streak";
     const rest = data.viz.calendar.filter(d => d.n === 0 && d.d <= data.dateRange.end).length;
     $("lgRest").textContent = rest + (rest === 1 ? " rest day" : " rest days");
@@ -118,7 +118,7 @@
         const d = ys[i] - ys[i - 1];
         if (d < gap) { const push = (gap - d) / 2; ys[i - 1] -= push; ys[i] += push; }
       }
-      ys[0] = Math.max(ys[0], 0.07); ys[ys.length - 1] = Math.min(ys[ys.length - 1], 0.93);
+      ys[0] = Math.max(ys[0], 0.07); ys[ys.length - 1] = Math.min(ys[ys.length - 1], 0.88);
     }
     $("momentsLine").innerHTML = ms.map((m, i) => {
       const img = photoFor(m.date, m.type);
@@ -132,24 +132,6 @@
         ph + '<div class="tx"><div class="dt">' + fmtDate(m.date) + " · " + (SPORT[m.type] || m.type) + '</div><div class="nm">' + m.label + '</div><div class="sb">' + sub + "</div></div>" +
         '<div class="big">' + big + "<small>" + bigLabel + "</small></div></div>";
     }).join("");
-
-    // rituals
-    if (data.rituals) {
-      const short = iso => MONTHS[+iso.slice(5, 7) - 1] + " " + (+iso.slice(8, 10));
-      $("ritualClimbs").innerHTML = data.rituals.climbs.map((c, ci) => {
-        const best = [];
-        if (c.best.Run) best.push("run " + c.best.Run.time);
-        if (c.best.Ride) best.push("ride " + c.best.Ride.time);
-        const cont = c.continued ? " · " + c.continued.passes + " on to " + c.continued.label : "";
-        return '<div class="rit rv" style="--d:' + (0.1 + ci * 0.15) + 's"><div class="rh"><div><div class="nm">' + c.name + '</div><div class="sb">' + c.sub + " · " + c.runs + " runs, " + c.rides + ' rides</div></div><div class="big">' + c.passes + '<small>climbs</small></div></div>'
-          + '<div class="rm">' + short(c.first) + " – " + short(c.last) + " · fastest " + best.join(", ") + cont + "</div>"
-          + '<canvas id="ritCv' + ci + '" aria-label="Every climb of ' + c.name + ' as an overlaid profile, and one dot per climb across the year"></canvas></div>';
-      }).join("");
-      const c0 = data.rituals.climbs.find(c => c.continued);
-      $("lgCont").innerHTML = c0 ? '<i class="ring"></i>on to ' + c0.continued.label : "";
-      const so = data.rituals.sorsi;
-      $("ritualSorsi").innerHTML = so ? '<b>' + so.coffeeStopDays + "</b> coffee days at " + so.place : "";
-    }
 
     // finale stats as a typographic line
     $("finaleStats").innerHTML = data.medal.cardStats.map(s => "<div><div class=\"v\">" + s.value + "</div><div class=\"l\">" + s.label + "</div></div>").join("");

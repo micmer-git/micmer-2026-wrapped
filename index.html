@@ -65,8 +65,8 @@ button { font: inherit; color: inherit; }
 .intro .inner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px 26px 60px; }
 .intro .hello { font-weight: 600; font-size: 30px; line-height: 1.15; letter-spacing: -.01em; }
 .intro .hello b { font-weight: 800; }
-.intro .year { font-weight: 900; font-size: min(40vw, 168px); letter-spacing: -.04em; line-height: .86; letter-spacing: -.035em; margin-top: 18px; color: var(--orange); }
-.intro .sub { font-weight: 600; font-size: 20px; margin-top: 18px; max-width: 300px; }
+.intro .year { font-weight: 900; font-size: min(38vw, 164px); line-height: 1.06; letter-spacing: -.035em; margin: 16px 0 12px; color: var(--orange); }
+.intro .sub { font-weight: 600; font-size: 20px; margin-top: 6px; max-width: 310px; text-wrap: balance; }
 .intro .meta { margin-top: 26px; }
 .intro .hint { position: absolute; bottom: 44px; left: 0; right: 0; text-align: center; font-weight: 700; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
 .intro .hint span { display: inline-block; animation: bob 2.2s ease-in-out infinite; }
@@ -220,16 +220,18 @@ button { font: inherit; color: inherit; }
 canvas.viz { display: block; width: 100%; }
 .totals .inner, .sports .inner, .moments .inner, .rituals .inner { position: absolute; inset: 0; display: flex; flex-direction: column; }
 .totals .inner { padding: 58px 14px 40px; }
-.totals .toprow { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding: 0 6px; }
-.totals .toprow .lead { margin: 0 0 4px; }
-.totals .subline { font-weight: 600; font-size: 14px; opacity: .92; }
-.totals .hero { text-align: right; margin: 0; }
-.totals .hero .n { font-size: min(17vw, 70px); }
-.totals .hero .u { font-size: 12px; margin-top: 2px; }
+.totals .toprow { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding: 0 6px; }
+.totals .toprow > div:first-child { min-width: 0; }
+.totals .toprow .lead { margin: 0 0 4px; font-size: clamp(19px, 5.2vw, 23px); white-space: nowrap; }
+.totals .subline { font-weight: 600; font-size: 13px; opacity: .92; white-space: nowrap; }
+.totals .hero { text-align: right; margin: 0; flex: none; }
+.totals .hero .n { font-size: min(15.5vw, 64px); line-height: 1; }
+.totals .hero .u { font-size: 11.5px; margin-top: 5px; }
 #yearRing { flex: 1.25 1 0; min-height: 0; margin-top: 4px; }
 #ritualClimbs { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+#ritViz { flex: 1 1 0; min-height: 0; }
 #elevMtn { flex: 0.78 1 0; min-height: 0; }
-.ringlegend { display: flex; justify-content: center; gap: 14px; font-weight: 600; font-size: 11.5px; margin: 0 0 2px; }
+.ringlegend { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 10px; font-weight: 600; font-size: 11px; margin: 0 0 2px; }
 .ringlegend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .ringlegend b { font-weight: 700; }
 .lg { display: inline-block; width: 14px; height: 4px; border-radius: 3px; }
@@ -238,7 +240,7 @@ canvas.viz { display: block; width: 100%; }
 .lg.rest { background: rgba(255,255,255,.55); width: 4px; height: 5px; border-radius: 2px; }
 
 .sports .inner { padding: 58px 12px 40px; }
-.sports .lead { margin: 0 8px 4px; }
+.sports .lead { margin: 0 8px 4px; font-size: clamp(20px, 5.6vw, 24px); text-wrap: balance; }
 #sportViz { flex: 1.35 1 0; min-height: 0; }
 .streamhead { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px 0; }
 .kicker { font-weight: 800; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; }
@@ -252,13 +254,13 @@ canvas.viz { display: block; width: 100%; }
 .moments .inner { padding: 58px 14px 40px; }
 .mtline { position: relative; flex: 1 1 0; min-height: 0; margin-top: 6px; }
 .mtline::before { content: ""; position: absolute; left: 31px; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; border-radius: 3px; background: rgba(11,11,11,.22); }
-.mtev { position: absolute; left: 0; right: 0; display: flex; align-items: center; transform: translateY(-50%); gap: 16px; padding-right: 4px; }
-.mtev .ph { width: 62px; height: 62px; border-radius: 50%; object-fit: cover; flex: none; box-shadow: 0 0 0 3px var(--yellow), 0 0 0 5px var(--ink); background: var(--peach); }
+.mtev { position: absolute; left: 0; right: 0; display: flex; align-items: center; transform: translateY(-50%); gap: 12px; padding-right: 2px; }
+.mtev .ph { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; flex: none; box-shadow: 0 0 0 3px var(--yellow), 0 0 0 5px var(--ink); background: var(--peach); }
 .mtev .tx { flex: 1; min-width: 0; }
-.mtev .dt { font-weight: 800; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; opacity: .7; white-space: nowrap; }
-.mtev .nm { font-weight: 800; font-size: 20px; line-height: 1.02; letter-spacing: -.01em; margin-top: 2px; }
-.mtev .sb { font-weight: 600; font-size: 13px; margin-top: 3px; opacity: .85; }
-.mtev .big { font-weight: 900; font-size: 30px; letter-spacing: -.02em; line-height: 1; white-space: nowrap; text-align: right; flex: none; }
+.mtev .dt { font-weight: 800; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; opacity: .7; white-space: nowrap; }
+.mtev .nm { font-weight: 800; font-size: clamp(16.5px, 4.7vw, 19.5px); line-height: 1.05; letter-spacing: -.01em; margin-top: 2px; text-wrap: balance; }
+.mtev .sb { font-weight: 600; font-size: 12px; margin-top: 3px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mtev .big { font-weight: 900; font-size: clamp(24px, 7.2vw, 30px); letter-spacing: -.02em; line-height: 1; white-space: nowrap; text-align: right; flex: none; }
 .mtev .big small { display: block; font-weight: 700; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; opacity: .7; margin-top: 3px; }
 
 /* rituals */
@@ -315,9 +317,9 @@ canvas.viz { display: block; width: 100%; }
 .ink .bars i b { background: #fff; }
 
 body.story .totals .inner { padding: 190px 56px 170px; }
-body.story .totals .toprow .lead { font-size: 64px; }
-body.story .totals .subline { font-size: 36px; }
-body.story .totals .hero .n { font-size: 190px; }
+body.story .totals .toprow .lead { font-size: 52px; }
+body.story .totals .subline { font-size: 34px; }
+body.story .totals .hero .n { font-size: 162px; }
 body.story .totals .hero .u { font-size: 32px; }
 body.story .ringlegend { font-size: 30px; gap: 40px; margin: 6px 0 10px; }
 body.story .ringlegend span { gap: 14px; }
@@ -326,7 +328,7 @@ body.story .lg.streak { height: 13px; }
 body.story .lg.day { width: 11px; height: 32px; }
 body.story .lg.rest { width: 11px; height: 13px; }
 body.story .sports .inner { padding: 190px 40px 170px; }
-body.story .sports .lead { font-size: 70px; margin: 0 24px 10px; }
+body.story .sports .lead { font-size: 62px; margin: 0 24px 10px; }
 body.story .kicker { font-size: 34px; }
 body.story .legendline { font-size: 30px; }
 body.story .dot { width: 24px; height: 24px; }
@@ -354,11 +356,11 @@ body.story .finale .medalwrap { width: 900px; }
 body.story .morph .mtop { top: 120px; left: 64px; right: 64px; }
 body.story .morph .count { font-size: 32px; padding: 10px 24px; }
 body.story .morph .mintro { left: 72px; right: 72px; top: 230px; }
-body.story .morph .mintro .t { font-size: 100px; }
-body.story .morph .mintro .s { font-size: 42px; }
+body.story .morph .mintro .t { font-size: 100px; line-height: 1.06; }
+body.story .morph .mintro .s { font-size: 42px; margin-top: 20px; }
 body.story .morph .mlive { left: 72px; right: 72px; bottom: 220px; }
 body.story .morph .mlive .md { font-size: 34px; }
-body.story .morph .mlive .mt { font-size: 88px; }
+body.story .morph .mlive .mt { font-size: 88px; line-height: 1.08; margin-top: 16px; }
 body.story .morph .mhint { display: none; }
 body.story .morph .mprog { left: 64px; right: 64px; bottom: 150px; height: 8px; }
 
@@ -435,7 +437,7 @@ body.story .mrow .big small { font-size: 28px; }
 body.story .msec { font-size: 34px; margin: 30px 8px 18px; }
 
 
-body.story .rituals .inner { padding: 150px 64px 150px; }
+body.story .rituals .inner { padding: 215px 64px 150px; }
 body.story .rituals .lead { font-size: 80px; margin-bottom: 0; }
 body.story .rclimb { border-radius: 48px; padding: 46px 44px 20px; margin-top: 42px; }
 body.story .rclimb > .pill, body.story .rsorsi > .pill { top: -32px; left: 44px; }
@@ -460,6 +462,42 @@ body.story .finale .medalwrap { width: 800px; margin-top: 10px; }
 body.story .finale h2 { font-size: 92px; margin: 50px 0 12px; }
 body.story .finale .msub { font-size: 40px; margin-bottom: 50px; }
 body.story .finale .dl, body.story .finale .btns, body.story .finale .sharemsg { display: none; }
+
+/* ================= v5 polish + subtle Windows 98 accents (~10%) ================= */
+.lead, .journey .hl .title, .dl p { text-wrap: balance; }
+.foot { font-size: 11px; opacity: .72; }
+body.story .foot { font-size: 28px; opacity: .78; }
+
+/* Win98 intro titlebar chip & status bar */
+.w98bar { display: inline-flex; align-items: center; gap: 10px; background: linear-gradient(90deg, #000080, #1084d0); color: #fff; padding: 4px 5px 4px 10px; font-weight: 700; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; border: 2px solid #0b0b0b; box-shadow: inset 1px 1px 0 rgba(255,255,255,.35), 2px 2px 0 rgba(0,0,0,.18); }
+.w98bar .w98ctl { display: inline-flex; gap: 2px; }
+.w98bar .w98ctl i { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 14px; background: #d4d0c8; color: #0b0b0b; font-style: normal; font-size: 10px; font-weight: 900; line-height: 1; box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #606060; }
+.intro .meta .pill.light { border-radius: 2px; background: #dfdfdf; color: #0b0b0b; border: 1.5px solid #0b0b0b; box-shadow: inset 1.5px 1.5px 0 #fff, inset -1.5px -1.5px 0 #808080; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; letter-spacing: .04em; height: 28px; padding: 0 12px; }
+body.story .w98bar { padding: 10px 14px 10px 24px; font-size: 28px; gap: 24px; border-width: 4px; }
+body.story .w98bar .w98ctl { gap: 6px; }
+body.story .w98bar .w98ctl i { width: 38px; height: 34px; font-size: 24px; }
+body.story .intro .meta .pill.light { font-size: 26px; height: 64px; padding: 0 28px; border-width: 3px; }
+
+/* Win98 beveled prev/next buttons on photo highlights */
+.journey .jctl button { border-radius: 2px; background: #d4d0c8; color: #0b0b0b; border: 1.5px solid #0b0b0b; box-shadow: inset 1.5px 1.5px 0 #fff, inset -1.5px -1.5px 0 #707070; font-weight: 900; }
+.journey .jctl button:active { box-shadow: inset 1.5px 1.5px 0 #707070, inset -1.5px -1.5px 0 #fff; }
+
+/* Win98 beveled action buttons on Finale */
+.finale .btn { border-radius: 2px; border: 1.5px solid #0b0b0b; box-shadow: inset 1.5px 1.5px 0 rgba(255,255,255,.9), inset -1.5px -1.5px 0 rgba(0,0,0,.35), 2px 2px 0 rgba(0,0,0,.18); }
+.finale .btn:active { box-shadow: inset 1.5px 1.5px 0 rgba(0,0,0,.35), inset -1.5px -1.5px 0 rgba(255,255,255,.8); transform: translateY(1px); }
+.finale .btn.dark { background: #141414; color: #fff; box-shadow: inset 1.5px 1.5px 0 rgba(255,255,255,.28), inset -1.5px -1.5px 0 #000, 2px 2px 0 rgba(0,0,0,.22); }
+.finale .btn.ghost { background: #d4d0c8; color: #0b0b0b; box-shadow: inset 1.5px 1.5px 0 #fff, inset -1.5px -1.5px 0 #707070, 2px 2px 0 rgba(0,0,0,.18); }
+
+/* Win98 window frame around Download 7 Stories on Finale */
+.finale .dl { background: #d4d0c8; color: #0b0b0b; border: 2px solid #0b0b0b; box-shadow: inset 2px 2px 0 #fff, inset -2px -2px 0 #707070, 4px 4px 0 rgba(0,0,0,.2); padding: 0; overflow: hidden; }
+.finale .dl .w98title { display: flex; align-items: center; justify-content: space-between; background: linear-gradient(90deg, #000080, #1084d0); color: #fff; padding: 6px 8px 6px 10px; font-weight: 800; font-size: 12px; letter-spacing: .07em; text-transform: uppercase; }
+.finale .dl .w98title .w98ctl { display: inline-flex; gap: 3px; }
+.finale .dl .w98title .w98ctl i { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 15px; background: #d4d0c8; color: #0b0b0b; font-style: normal; font-size: 10px; font-weight: 900; line-height: 1; box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #606060; }
+.finale .dl .dlbody { padding: 14px 12px 14px; }
+.finale .dl h3 { color: #0b0b0b; font-size: 20px; }
+.finale .dl p { color: #2a2a2a; font-size: 13px; margin-bottom: 10px; }
+.finale .sitem { border-radius: 2px; border: 1.5px solid #0b0b0b; box-shadow: inset 1.5px 1.5px 0 #fff, inset -1.5px -1.5px 0 #808080; background: #f4f2ee; padding: 8px 10px; }
+.finale .sitem .no { border-radius: 2px; }
 </style>
 </head>
 <body>
@@ -469,7 +507,7 @@ body.story .finale .dl, body.story .finale .btns, body.story .finale .sharemsg {
     <div class="card lilac">
       <div class="bars"></div>
       <div class="inner">
-        <div class="pill rv" id="introPill">Year in motion 2026</div>
+        <div class="w98bar rv"><span id="introPill">Year in motion 2026</span><span class="w98ctl" aria-hidden="true"><i>_</i><i>□</i><i>×</i></span></div>
         <div class="hello rv" style="--d:.15s" id="introHello"></div>
         <div class="year rv" style="--d:.3s" id="introYear">2026</div>
         <div class="sub rv" style="--d:.45s">Every track of the year, drawn one day at a time.</div>
@@ -555,8 +593,7 @@ body.story .finale .dl, body.story .finale .btns, body.story .finale .sharemsg {
       <div class="tag"><span class="pill" id="ritualsPill"></span></div>
       <div class="inner">
         <h2 class="lead rv">My rituals, repeated.</h2>
-        <div id="ritualClimbs"></div>
-        <div class="rlegend rv" style="--d:.45s"><span><i class="dot run"></i>run</span><span><i class="dot ride"></i>ride</span><span id="lgCont"></span><span class="grow"></span><span id="ritualSorsi"></span></div>
+        <div id="ritualClimbs"><canvas class="viz rv" id="ritViz" style="--d:.1s" aria-label="Rituals of the year: Gazzaniga to Orezzo climbs as ticks on a day strip, San Vigilio climbs as dots by month, Sorsi e Bocconi coffee days as cups"></canvas></div>
       </div>
       <div class="foot"></div>
       <div class="zone l" data-go="-1"></div><div class="zone r" data-go="1"></div>
@@ -579,10 +616,13 @@ body.story .finale .dl, body.story .finale .btns, body.story .finale .sharemsg {
         </div>
         <div class="sharemsg" id="shareMsg"></div>
         <div class="dl rv" style="--d:.6s">
-          <h3>Download 7 Stories</h3>
-          <p>Seven 9:16 videos for Instagram Stories, one after another.</p>
-          <div class="slist" id="slist"></div>
-          <div class="btns" style="justify-content:flex-start"><a class="btn dark" href="stories.zip" download="stories.zip">↓ All 7 as ZIP</a><button class="btn" type="button" id="btnReplayAll">Replay</button></div>
+          <div class="w98title"><span>STORIES_2026.ZIP</span><span class="w98ctl" aria-hidden="true"><i>_</i><i>□</i><i>×</i></span></div>
+          <div class="dlbody">
+            <h3>Download 7 Stories</h3>
+            <p>Seven 9:16 videos ready for Instagram Stories.</p>
+            <div class="slist" id="slist"></div>
+            <div class="btns" style="justify-content:flex-start"><a class="btn dark" href="stories.zip" download="stories.zip">↓ All 7 as ZIP</a><button class="btn" type="button" id="btnReplayAll">Replay</button></div>
+          </div>
         </div>
         <div class="foot"></div>
       </div>
