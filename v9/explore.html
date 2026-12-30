@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#008080">
+<title>Explore my GPS tracks — Michele Merelli · 2026</title>
+<link rel="stylesheet" href="explore.css">
+<script src="explore.js" defer></script>
+</head>
+<body>
+<div class="desktop">
+<header class="top">
+ <a class="btn back" href="./#s=6" id="back"><span aria-hidden="true">◀</span> Back</a>
+ <h1 aria-label="My tracks 2026">
+  <svg id="wordart" viewBox="0 0 620 104" aria-hidden="true" focusable="false">
+   <defs>
+    <linearGradient id="rainbow" x1="0" y1="0" x2="0" y2="1">
+     <stop offset="0" stop-color="#ff2a00"/><stop offset=".2" stop-color="#ff9800"/>
+     <stop offset=".42" stop-color="#ffe600"/><stop offset=".62" stop-color="#52e000"/>
+     <stop offset=".8" stop-color="#00e5ff"/><stop offset="1" stop-color="#b56cff"/>
+    </linearGradient>
+   </defs>
+   <g id="wordartLayers"></g>
+  </svg>
+ </h1>
+ <div class="topnote">Michele Merelli<br><strong>Year in motion · 2026</strong></div>
+</header>
+
+<main class="workspace" id="workspace">
+ <section class="window paint" id="paint" aria-label="Interactive GPS heatmap">
+  <div class="titlebar">
+   <svg class="paint-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff3ad" stroke="#402000" stroke-width="1.5" d="M3 12C3 4 18 2 22 9c3 5-4 5-5 8-1 5-14 3-14-5z"/><circle cx="7" cy="11" r="2" fill="#f00"/><circle cx="11" cy="7" r="2" fill="#00c000"/><circle cx="17" cy="8" r="2" fill="#00f"/><path d="M10 18L22 3" stroke="#804000" stroke-width="3"/></svg>
+   <span>heatmap-2026.bmp - Paint</span>
+   <span class="controls" aria-hidden="true"><i>−</i><i>□</i></span>
+   <a class="winclose" href="./#s=6" aria-label="Close explorer and return to Wrapped">×</a>
+  </div>
+  <div class="menubar">
+   <a href="medal.png" download="Michele-Merelli-2026-medal.png">Download medal</a>
+   <button type="button" id="menuList">Activities</button>
+   <button type="button" id="menuReset">View all</button>
+   <span class="menu-spacer"></span>
+   <span class="menu-note">Every path is a real GPS track</span>
+  </div>
+  <div class="toolbar">
+   <div class="zoomtools" role="group" aria-label="Map zoom">
+    <button class="btn square" type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out (−)">−</button>
+    <output id="zoomLevel" aria-label="Zoom level">100%</output>
+    <button class="btn square" type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in (+)">+</button>
+    <button class="btn" type="button" id="reset" aria-label="Reset zoom and pan">Reset</button>
+   </div>
+   <button class="btn listbtn" type="button" id="openList" aria-haspopup="dialog"><span class="listicon" aria-hidden="true">☷</span> Activity list</button>
+  </div>
+  <div class="paint-body">
+   <div class="toolbox" id="toolbox" aria-hidden="true"></div>
+   <div class="canvas-area" id="canvasArea">
+    <div class="map" id="map" tabindex="0" role="application" aria-roledescription="interactive heatmap" aria-label="Overlapped GPS heatmap" aria-describedby="mapHelp">
+     <canvas id="canvas" aria-hidden="true"></canvas>
+     <div class="map-caption" aria-hidden="true"><span>Michele Merelli · 2026</span><span id="trackCount">388 tracks</span></div>
+     <div id="loading" role="status">Loading GPS tracks…</div>
+     <div id="tooltip" hidden></div>
+    </div>
+   </div>
+  </div>
+  <div class="palette-row">
+   <div class="foreground" aria-hidden="true"><i></i><b></b></div>
+   <div class="palette" id="palette" aria-hidden="true"></div>
+   <div class="legend"><span><i class="swatch tracks"></i>GPS tracks</span><span><i class="swatch selected-swatch"></i>Selected</span></div>
+  </div>
+  <div class="statusbar"><span id="mapHelp">Click a path to see the activity. Scroll or pinch to zoom; drag to pan.</span><span id="coords" aria-hidden="true">2026</span></div>
+ </section>
+
+ <aside class="window details" id="details" aria-labelledby="detailsTitle" aria-hidden="true" inert>
+  <div class="titlebar">
+   <span class="detail-icon" aria-hidden="true">◆</span>
+   <span id="detailsTitle">Activity properties</span>
+   <button type="button" class="winclose" id="closeDetails" aria-label="Close activity details">×</button>
+  </div>
+  <div class="details-body">
+   <div class="activity-heading">
+    <div class="sport-line"><span class="sport-badge" id="sport">Run</span><time id="date"></time></div>
+    <h2 id="activityName" tabindex="-1"></h2>
+   </div>
+   <dl class="stats">
+    <div><dt>Distance</dt><dd id="distance"></dd></div>
+    <div><dt>Moving time</dt><dd id="duration"></dd></div>
+    <div><dt>Elevation gain</dt><dd id="elevation"></dd></div>
+    <div><dt>Sport</dt><dd id="sportValue"></dd></div>
+   </dl>
+   <fieldset class="profile-box" id="profileBox">
+    <legend>Elevation profile</legend>
+    <svg id="profile" viewBox="0 0 340 112" role="img" aria-label="Elevation profile"></svg>
+    <div class="profile-axis"><span>Trimmed start</span><span id="profileRange"></span><span>Trimmed end</span></div>
+   </fieldset>
+   <a class="btn strava" id="strava" href="#" target="_blank" rel="noopener noreferrer">View on Strava <span aria-hidden="true">↗</span></a>
+   <p class="no-link" id="noLink" hidden>No Strava link is available for this activity.</p>
+   <div class="cycle">
+    <div class="cycle-head"><strong id="cycleLabel">Overlapping paths</strong><span id="cycleCount"></span></div>
+    <div class="cycle-buttons">
+     <button type="button" class="btn" id="prevTrack">◀ Previous</button>
+     <button type="button" class="btn" id="nextTrack">Next ▶</button>
+    </div>
+    <button type="button" class="btn full" id="panelList" aria-haspopup="dialog">Choose from activity list…</button>
+   </div>
+  </div>
+ </aside>
+ </main>
+
+ <div class="below">
+  <span>Each track is individually normalized and overlaid in one square. Starts and ends are trimmed for privacy.</span>
+ </div>
+</div>
+
+<footer class="taskbar">
+ <a class="btn start" href="./#s=6" aria-label="Start: return to Wrapped"><span class="winlogo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Start</a>
+ <span class="task-sep" aria-hidden="true"></span>
+ <button type="button" class="btn task active" id="taskMap">heatmap-2026.bmp</button>
+ <button type="button" class="btn task task-list" id="taskList" aria-haspopup="dialog">Activities (2026)</button>
+ <span class="task-fill"></span>
+ <span class="clock">2026</span>
+</footer>
+
+<dialog id="listDialog" class="window" aria-labelledby="listTitle">
+ <div class="titlebar"><span id="listTitle">Choose an activity</span><button type="button" class="winclose" id="closeList" aria-label="Close activity list">×</button></div>
+ <div class="dialog-body">
+  <div class="filters">
+   <label>Search<input type="search" id="search" placeholder="Search activities…" autocomplete="off"></label>
+   <label>Sport<select id="sportFilter"><option value="">All sports</option></select></label>
+  </div>
+  <p id="listCount" aria-live="polite"></p>
+  <ul id="activityList" aria-label="Activities"></ul>
+ </div>
+</dialog>
+<div class="sr-only" id="announcement" role="status" aria-live="polite"></div>
+<noscript><p>JavaScript is required to explore the GPS heatmap. <a href="./#s=6">Return to Wrapped</a>.</p></noscript>
+</body>
+</html>
