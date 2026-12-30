@@ -739,6 +739,90 @@ body.story .morph .mintro .t { font-size: 96px; line-height: 1.04; margin-bottom
 body.story .morph .mintro .s { font-size: 40px; line-height: 1.25; }
 body.story .morph .mlive .mt { font-size: 74px; line-height: 1.04; }
 body.story .morph .peaks-ghost { max-width: 920px; bottom: 70px; }
+
+/* Final spacing and consistency fixes */
+.moments .mtline { display:flex; flex-direction:column; gap:0; margin:4px 0 8px; }
+.moments .mtev { position:relative; top:auto !important; left:auto; right:auto; flex:1 1 0; min-height:0; }
+.moments .mtev { transform:translateY(12px); }
+.moments.in .mtev, .moments .in .mtev, .moments.in .mtev.rv { transform:none; }
+.moments .mtline { border-left:0; }
+.moments .moments-art { flex:none; }
+body.story .moments .inner { padding-bottom:190px; }
+body.story .moments .mtev { padding:8px 0; }
+body.story .moments .mtev .ph { width:148px; height:148px; box-shadow:0 0 0 6px var(--yellow),0 0 0 10px var(--ink); }
+body.story .moments .mtev .nm { font-size:49px; }
+body.story .moments .mtev .dt { font-size:27px; line-height:1.15; }
+body.story .moments .mtev .sb { font-size:31px; line-height:1.15; margin-top:5px; }
+body.story .moments .moments-art { max-width:760px; margin-top:12px; }
+
+.tally .inner { padding-bottom:44px; }
+.tally canvas#tallyViz { flex:1 1 0; min-height:0; height:0; }
+body.story .tally .inner { padding:225px 52px 190px; }
+
+@media (max-height:740px) and (max-width:799px) {
+ body:not(.story) .moments .inner { padding-top:57px; padding-bottom:37px; gap:3px; }
+ body:not(.story) .moments .lead { font-size:29px; line-height:1.08; white-space:nowrap; }
+ body:not(.story) .moments .mtev { gap:9px; }
+ body:not(.story) .moments .mtev .ph { width:39px; height:39px; box-shadow:0 0 0 2px var(--yellow),0 0 0 3px var(--ink); }
+ body:not(.story) .moments .mtline::before { left:19.5px; }
+ body:not(.story) .moments .mtev .tx { display:flex; flex-wrap:wrap; align-items:baseline; column-gap:6px; }
+ body:not(.story) .moments .mtev .nm { order:-1; flex:0 0 100%; font-size:14px; line-height:1.1; margin:0; }
+ body:not(.story) .moments .mtev .dt { font-size:8px; letter-spacing:.02em; line-height:1.15; }
+ body:not(.story) .moments .mtev .sb { font-size:10px; line-height:1.15; margin:0; }
+ body:not(.story) .moments .mtev .big { font-size:21px; }
+ body:not(.story) .moments .mtev .big small { font-size:8px; margin-top:2px; }
+ body:not(.story) .moments .moments-art { width:60%; max-width:190px; margin-top:2px; }
+ body:not(.story) .tally .inner { padding-top:55px; padding-bottom:35px; }
+}
+
+@media (max-width:374px) {
+ body:not(.story) .moments .lead { font-size:27px; }
+ body:not(.story) .ringlegend { gap:3px 8px; justify-content:center; }
+ body:not(.story) .ringlegend span { white-space:nowrap; }
+}
+
+#mcard { background:var(--linen) url(./art/linen.jpg) center / cover; color:var(--navy); }
+#mcard .peaks-ghost { z-index:0; top:25%; bottom:auto; left:50%; transform:translateX(-50%); width:100%; max-width:440px; opacity:.48; mix-blend-mode:multiply; }
+body.story #mcard .peaks-ghost { max-width:1080px; top:23%; }
+#mcard .bars i { background:rgba(31,43,77,.18); }
+#mcard .bars i b { background:var(--navy); }
+#mcard .mintro, #mcard .mlive { color:var(--navy); }
+#mcard .mlive .mt { filter:url(#pastel-ink); }
+#mcard .mhint { color:var(--navy); }
+#mcard .mprog { background:rgba(31,43,77,.18); }
+#mcard .mprog i { background:var(--burgundy); }
+#mcard .mlive { bottom:82px; }
+body.story #mcard .mlive { bottom:220px; }
+#mcard.onphoto .bars i { background:rgba(255,255,255,.35); }
+#mcard.onphoto .bars i b { background:#fff; }
+#mcard.onphoto .foot { color:#fff; }
+
+@media (max-height:740px) and (max-width:799px) {
+ body:not(.story) .moments .inner { padding-top:68px; }
+ body:not(.story) .tally .inner { padding-top:66px; }
+ body:not(.story) .moments .mtev .tx { display:grid; grid-template-columns:minmax(0,1fr); row-gap:3px; }
+ body:not(.story) .moments .mtev .nm { font-size:13.5px; line-height:1.2; white-space:nowrap; }
+ body:not(.story) .moments .mtev .dt, body:not(.story) .moments .mtev .sb { line-height:1.35; }
+ body:not(.story) .moments .mtev .dt { font-size:8px; }
+ body:not(.story) .moments .mtev .big { font-size:20px; }
+ body:not(.story) .morph .mintro { top:62px; }
+}
+#mcard .peaks-ghost { top:auto; bottom:17%; }
+body.story #mcard .peaks-ghost { top:auto; bottom:18%; }
+#mcard .mhint { bottom:43px; }
+
+@media (max-height:740px) and (max-width:799px) {
+ body:not(.story) .moments .mtev {
+   display:grid; grid-template-columns:39px minmax(0,1fr) auto;
+   grid-template-rows:auto auto; column-gap:9px; row-gap:3px; align-content:center;
+ }
+ body:not(.story) .moments .mtev .ph { grid-column:1; grid-row:1 / span 2; }
+ body:not(.story) .moments .mtev .tx { display:contents; }
+ body:not(.story) .moments .mtev .nm { grid-column:2 / 3; grid-row:1; white-space:normal; }
+ body:not(.story) .moments .mtev .dt { grid-column:3; grid-row:2; text-align:right; }
+ body:not(.story) .moments .mtev .sb { grid-column:2; grid-row:2; }
+ body:not(.story) .moments .mtev .big { grid-column:3; grid-row:1; }
+}
 </style>
 </head>
 <body>
@@ -900,6 +984,7 @@ body.story .morph .peaks-ghost { max-width: 920px; bottom: 70px; }
   <!-- Screen 7: Morph (One track into the next) -->
   <section class="screen morph" data-screen="7" aria-label="One track into the next">
     <div class="card ink" id="mcard">
+      <img class="peaks-ghost" src="art/peaks.png" alt="" aria-hidden="true">
       <div class="mphotos" id="mphotos"></div>
       <canvas id="morphStage" aria-label="Key activities morphing one into the next"></canvas>
       <div class="bars"></div>

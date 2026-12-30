@@ -236,7 +236,8 @@
     const g = { cx: MW * 0.5, cy: MH * (mPaused || mPauseBlend > 0.3 ? 0.40 : 0.45), R: Math.min(MW * 0.37, MH * 0.23) };
     const S = STORY ? MW / 1080 : 1;
     g.R *= 1;
-    drawShape(pts, g, { alpha: 0.96, color: "#ffffff", width: (STORY ? 9 : 4.2) * S, shadow: photoA > 0.2 ? "rgba(0,0,0,.5)" : "rgba(255,140,60,.35)", blur: 16 * S });
+    mcard.classList.toggle("onphoto", photoA > 0.5);
+    drawShape(pts, g, photoA > 0.2 ? { alpha: 0.96, color: "#ffffff", width: (STORY ? 9 : 4.2) * S, shadow: "rgba(0,0,0,.5)", blur: 16 * S } : { alpha: 0.98, color: "#8b1e32", width: (STORY ? 10 : 4.6) * S, shadow: "rgba(245,241,233,.95)", blur: 10 * S });
 
     // labels
     const pausedView = mPauseBlend;
