@@ -49,19 +49,27 @@
     const pill = data.pill || ("Year in motion " + data.year);
     document.title = (data.handle || data.name) + " · " + data.year + " wrapped";
     $("introPill").textContent = pill;
-    $("introHello").innerHTML = "Hey <b>" + data.name.split(" ")[0] + "</b>,<br>" + data.year + " looked like this";
+    // Cover title is hand-lettered in HTML
     $("introYear").textContent = data.year;
     $("introMeta").textContent = fmtNum(t.gpsTracks) + " GPS tracks · " + fmtLong(data.dateRange.start) + " – " + fmtLong(data.dateRange.end).replace(", " + data.year, "");
     ["totalsPill", "sportsPill", "journeyPill", "momentsPill", "finalePill", "morphPill"].forEach(id => $(id).textContent = pill);
     document.querySelectorAll(".foot").forEach(f => f.textContent = data.footer || "made from my Strava/Intervals data");
 
     $("totKm").textContent = fmtNum(t.km);
-    if ($("ritualsPill")) $("ritualsPill").textContent = pill;
+    if ($("tallyPill")) $("tallyPill").textContent = pill;
     $("finaleTitle").textContent = data.medal.cardTitle;
     buildV4Static();
 
-    const names = ["The year in full", "Sports and months", "The GPS journey", "Top moments", "The medal", "My rituals", "One track into the next"];
-    $("slist").innerHTML = names.map((n, i) => '<a class="sitem" href="story-' + (i + 1) + '.mp4" download="story-' + (i + 1) + '.mp4"><span class="no">' + (i + 1) + '</span><span class="tt">' + n + '<small>story-' + (i + 1) + '.mp4 · 1080×1920</small></span><span class="go">↓</span></a>').join("");
+    const stories = [
+      ["★", "The 2026 tally", "story-tally.mp4", "story-tally.mp4 · 51 21K+ runs · 14 Sorsi · 163 Orezzo", true],
+      ["1", "The year in full", "story-1.mp4", "story-1.mp4 · 1080×1920", false],
+      ["2", "Sports and months", "story-2.mp4", "story-2.mp4 · 1080×1920", false],
+      ["3", "The GPS journey", "story-3.mp4", "story-3.mp4 · 1080×1920", false],
+      ["4", "Top moments", "story-4.mp4", "story-4.mp4 · 1080×1920", false],
+      ["5", "The 2026 Paint medal", "story-5.mp4", "story-5.mp4 · 1080×1920", false],
+      ["6", "Explore my GPS tracks", "story-6.mp4", "story-6.mp4 · 1080×1920", false],
+    ];
+    $("slist").innerHTML = stories.map(([no, n, file, sub, feat]) => '<a class="sitem' + (feat ? ' featured' : '') + '" href="' + file + '" download="' + file + '"><span class="no">' + no + '</span><span class="tt">' + n + '<small>' + sub + '</small></span><span class="go">↓</span></a>').join("");
     fillBars();
   }
 
@@ -70,25 +78,26 @@
   const VZ = window.WrappedViz;
   const vizProgress = { 1: 1, 2: 1, 5: 1 };
   const vizStart = {};
-  const VIZ_DUR = 2600;
+  const VIZ_DUR = 1700;
   function drawViz(screen, p) {
     if (!data || !VZ) return;
     if (screen === 1) {
       VZ.drawYearRing($("yearRing"), data, p);
-      VZ.drawMountain($("elevMtn"), data, p);
+      if ($("elevMtn")) VZ.drawMountain($("elevMtn"), data, p);
     } else if (screen === 2) {
       VZ.drawSports($("sportViz"), data, p);
       VZ.drawStream($("streamViz"), data, p);
-    } else if (screen === 5 && data.rituals) {
-      const cv = $("ritViz"); if (cv) VZ.drawRituals(cv, data, p);
+    } else if (screen === 4 && data.tally) {
+      const cv = $("tallyViz"); if (cv) VZ.drawTally(cv, data, p);
     }
   }
   function animateViz(screen) {
     if (STORY) return;
     if (REDUCED) { drawViz(screen, 1); return; }
+    const dur = screen === 4 ? 3200 : VIZ_DUR;
     const t0 = performance.now();
     const step = now => {
-      const p = clamp((now - t0) / VIZ_DUR);
+      const p = clamp((now - t0) / dur);
       drawViz(screen, p);
       if (p < 1 && current === screen) requestAnimationFrame(step);
     };
@@ -225,9 +234,15 @@
       photoA = Math.max(photoA, al);
     }
     const g = { cx: MW * 0.5, cy: MH * (mPaused || mPauseBlend > 0.3 ? 0.40 : 0.45), R: Math.min(MW * 0.37, MH * 0.23) };
+    if (!mPaused && mPauseBlend <= 0.3) g.cy = MH * 0.49;
+    if (!STORY && innerHeight <= 740 && (!mPaused && mPauseBlend <= 0.3)) {
+      g.cy = MH * 0.56;
+      g.R *= 0.92;
+    }
     const S = STORY ? MW / 1080 : 1;
     g.R *= 1;
-    drawShape(pts, g, { alpha: 0.96, color: "#ffffff", width: (STORY ? 9 : 4.2) * S, shadow: photoA > 0.2 ? "rgba(0,0,0,.5)" : "rgba(255,140,60,.35)", blur: 16 * S });
+    mcard.classList.toggle("onphoto", photoA > 0.5);
+    drawShape(pts, g, photoA > 0.2 ? { alpha: 0.96, color: "#ffffff", width: (STORY ? 9 : 4.2) * S, shadow: "rgba(0,0,0,.5)", blur: 16 * S } : { alpha: 0.98, color: "#8b1e32", width: (STORY ? 10 : 4.6) * S, shadow: "rgba(245,241,233,.95)", blur: 10 * S });
 
     // labels
     const pausedView = mPauseBlend;
@@ -303,6 +318,7 @@
     if (STORY) return;
     if (Math.hypot(e.clientX - downX, e.clientY - downY) > 12 || Date.now() - downT > 600) return; // swipe or long press
     if (e.target.closest("a, button, input, .sitem")) return;
+    if (e.target.closest(".screen.intro, .screen.morph")) return;
     const sec = screens[current];
     const card = sec.querySelector(".card") || sec;
     const r = card.getBoundingClientRect();
@@ -361,7 +377,7 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (data) renderJourney(clock);
   }
-  window.addEventListener("resize", () => { resize(); mresize(); [1, 2, 5].forEach(k => drawViz(k, 1)); });
+  window.addEventListener("resize", () => { if(window.WordArt9) WordArt9.fit(); resize(); mresize(); [1, 2, 4, 6].forEach(k => drawViz(k, 1)); });
 
   function geom(key) {
     const s = STORY ? W / 1080 : 1;
@@ -616,15 +632,15 @@
         const firstSeen = !seen.has(i);
         seen.add(i);
         if (i === 3) startJourney(false); else stopJourney();
-        if (i === 7) startMorph(); else stopMorph();
-        if ((i === 1 || i === 2 || i === 5) && firstSeen) animateViz(i);
-        else if (i === 1 || i === 2 || i === 5) drawViz(i, 1);
+        stopMorph();
+        if ((i === 1 || i === 2 || i === 4) && firstSeen) animateViz(i);
+        else if (i === 1 || i === 2 || i === 4) drawViz(i, 1);
       }
     });
   }, { root: deck, threshold: [0.55] });
 
   // ---------------- story rendering ----------------
-  const SDUR = { 1: 14000, 2: 14000, 3: 0, 4: 15000, 5: 14000, 6: 16000, 7: 0 };
+  const SDUR = { 1: 14000, 2: 14000, 3: 0, 4: 15000, 5: 14000, 6: 0, 7: 14000 };
   function rv(el, p) {
     const e = easeOut(clamp(p));
     el.style.opacity = e.toFixed(3);
@@ -651,12 +667,12 @@
     } else if (STORY === 4) {
       storyReveal(sec, t, 200, 180);
     } else if (STORY === 6) {
-      storyReveal(sec, t, 200, 200);
-      drawViz(5, clamp((t - 500) / 8000));
+      fitExplorer();
+      const e=explorerFrame.contentWindow.explore;
+      if(e&&e.storyRender)e.storyRender(t);
     } else if (STORY === 7) {
-      mClock = t;
-      mPauseBlend = 0;
-      renderMorph();
+      storyReveal(sec, t, 150, 150);
+      drawViz(4, clamp((t - 450) / 10800));
     } else if (STORY === 5) {
       storyReveal(sec, t, 200, 260);
       const m = sec.querySelector(".medalwrap");
@@ -666,7 +682,7 @@
       m.style.opacity = p.toFixed(3);
     }
   }
-  function storyScreen() { return [0, 1, 2, 3, 4, 6, 5, 7][STORY]; }
+  function storyScreen() { return [0, 1, 2, 3, 5, 6, 7, 4][STORY]; }
 
   // ---------------- share ----------------
   async function share() {
@@ -686,6 +702,37 @@
     }
   }
 
+  const explorerFrame=$("inlineExplorer");
+  let fitExplorer=()=>{};
+  if(STORY){
+    explorerFrame.src="explore.html?embed=1&story=1";
+    fitExplorer=()=>{
+      const p=explorerFrame.parentElement;
+      if(!p.clientWidth||!p.clientHeight)return;
+      const scale=p.clientWidth/432;
+      explorerFrame.style.width="432px";
+      explorerFrame.style.height=(p.clientHeight/scale)+"px";
+      explorerFrame.style.transform="scale("+scale+")";
+      explorerFrame.style.transformOrigin="0 0";
+    };
+    fitExplorer();window.addEventListener("resize",fitExplorer);
+  }
+  async function explorerReady(){
+    for(let i=0;i<200;i++){
+      try{
+        const e=explorerFrame.contentWindow&&explorerFrame.contentWindow.explore;
+        if(e&&explorerFrame.contentWindow.location.search.includes("embed=1")===true &&
+           (!STORY||explorerFrame.contentWindow.location.search.includes("story=1"))){
+          await e.ready;return e;
+        }
+      }catch(err){}
+      await new Promise(r=>setTimeout(r,50));
+    }
+    throw new Error("Explorer did not load");
+  }
+  $("btnExplore").addEventListener("click",e=>{e.preventDefault();goTo(7);});
+  document.querySelectorAll("[data-desk]").forEach(b=>b.addEventListener("click",()=>goTo(+b.dataset.desk)));
+
   async function boot() {
     const r = await fetch("data.json");
     data = await r.json();
@@ -698,11 +745,33 @@
     buildMorph();
     resize();
     mresize();
-    [1, 2, 5].forEach(k => drawViz(k, STORY ? 0 : 1));
-    try { await document.fonts.ready; } catch (e) {}
+    if (VZ && VZ.spritesReady) await VZ.spritesReady;
+    [1, 2, 4].forEach(k => drawViz(k, STORY ? 0 : 1));
+    try { await Promise.all([document.fonts.load("italic 900 100px Barlow"),document.fonts.load("800 20px Barlow"),WordArt9.load()]); await document.fonts.ready; } catch(e) {}
+    $("coverSummary").innerHTML = [
+      [fmtNum(data.totals.km),"kilometres"],
+      [fmtNum(data.totals.hours),"hours"],
+      [fmtNum(data.totals.activities),"activities"],
+      [fmtNum(data.streak.days),"days in a row"]
+    ].map(([v,l])=>"<div><b>"+v+"</b><span>"+l+"</span></div>").join("");
+    const makeWordArt=()=>{
+      const A=window.WordArt9;
+      A.render($("introHello"),[["Michele's year","arc","chrome"],["in motion","wave","fire"]]);
+      A.render($("introYear"),[String(data.year)],"inflate","gold");
+      A.render(document.querySelector(".totals .lead"),["Your year, in full."],"perspective","blue");
+      A.render(document.querySelector(".sports .lead"),["Collecting sports."],"inflate","green");
+      A.render(document.querySelector(".tally .lead"),["The 2026 tally."],"arc","red");
+      A.render(document.querySelector(".moments .lead"),["The days that stood out."],"wave","purple");
+      A.render($("finaleTitle"),["Michele Merelli · 2026"],"slant","chrome");
+      A.fit();
+    };
+    makeWordArt();
+    await WordArt9.ready();
+
     await Promise.all(Object.values(photoEls).map(p => p.img.decode().catch(() => {})));
     $("btnShare").addEventListener("click", share);
     $("btnReplayAll").addEventListener("click", () => { goTo(0); });
+    if ($("btnTallyReplay")) $("btnTallyReplay").addEventListener("click", () => { animateViz(4); });
 
     if (STORY) {
       const sec = document.querySelector('.screen[data-screen="' + storyScreen() + '"]');
@@ -710,14 +779,16 @@
       sec.classList.add("in");
       resize();
       mresize();
-      if (STORY === 7) { MP.intro = 1800; MP.hold = 1000; MP.morph = 1600; }
-      const dur = STORY === 3 ? T_END + 600 : STORY === 7 ? MP.intro * 0.6 + morphKeys.length * (MP.hold + MP.morph) + 400 : SDUR[STORY];
+      if (STORY === 6) await explorerReady();
+      const dur = STORY === 3 ? T_END + 600 : STORY === 6 ? 16000 : SDUR[STORY];
       renderStory(0);
+      WordArt9.fit();
       window.wrapped = { duration: dur, renderAt(ms) { renderStory(ms); }, tracksEnd: T_TRACKS_END };
       document.body.dataset.ready = "1";
       return;
     }
 
+    WordArt9.fit();
     screens.forEach(s => io.observe(s));
     screens[0].classList.add("in");
     renderJourney(0);
@@ -735,5 +806,10 @@
       morph: { pause: toggleMorphPause, seek(ms) { mClock = ms; renderMorph(); }, state() { return { clock: mClock, paused: mPaused, idx: mPauseIdx, st: morphState() }; } } };
     document.body.dataset.ready = "1";
   }
+  window.DesktopNav9 = {
+    go: i => goTo(i),
+    count: () => screens.length,
+    current: () => current
+  };
   boot();
 })();

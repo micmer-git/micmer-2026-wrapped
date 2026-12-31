@@ -1,0 +1,1 @@
+(()=>{if(document.body.classList.contains('embedded'))return;WordArt9.load().then(()=>{const el=document.getElementById('standaloneTitle');WordArt9.render(el,['My tracks 2026'],'inflate','bubble');el.style.setProperty('--wa-h',innerWidth<=760?'52px':'62px');WordArt9.fit();window.addEventListener('resize',()=>WordArt9.fit());});})();

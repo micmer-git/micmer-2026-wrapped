@@ -7,10 +7,7 @@
   const easeInOut = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const fmtNum = n => Math.round(n).toLocaleString("en-US");
   const FONT = "Barlow, 'Helvetica Neue', Arial, sans-serif";
-  const COL = {
-    ink: "#0b0b0b", orange: "#fc5200", yellow: "#ffd233", lilac: "#e8cef9", mint: "#e2f5d3",
-    ride: "#fc5200", run: "#0b0b0b", other: "#8d6bb0"
-  };
+  const COL = { orange: "#fc4c02", ink: "#1f2b4d", white: "#ffffff", linen: "#f5f1e9", mustard: "#e4a81e", burgundy: "#8b1e32", lilac: "#f5f1e9", yellow: "#e4a81e", mint: "#f4efe6", peach: "#e8dfd2", sky: "#d8e4ef", muted: "#5a6378", ride: "#fc4c02", run: "#1f2b4d", other: "#8b1e32" };
   const SPORT_SUM = { Ride: "Cycling", Run: "Running", VirtualRide: "Virtual rides", BackcountrySki: "Skimo", Hike: "Hiking", Swim: "Swimming", AlpineSki: "Alpine ski" };
   const isRide = t => t === "Ride" || t === "VirtualRide";
 
@@ -51,67 +48,6 @@
   function weekdayOf(iso) { return (new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10))).getUTCDay() + 6) % 7; } // 0 = Monday
 
   // ---------------- 1. year ring: one spoke per day ----------------
-  function drawYearRing(cv, data, p) {
-    const { c, W, H, u } = setup(cv);
-    const cal = data.viz.calendar, n = cal.length;
-    const cx = W / 2, cy = H * 0.5;
-    const r0 = Math.min(W * 0.27, H * 0.30);
-    const maxLen = Math.min(W * 0.5 - 26 * u, H * 0.5 - 22 * u) - r0;
-    const maxKm = Math.max(...cal.map(d => d.km), 1);
-    const st = data.streak;
-    const a0 = -Math.PI / 2;
-    const ang = i => a0 + (i / n) * Math.PI * 2;
-    // streak band behind the spokes
-    const si = dayOfYear(st.start), ei = dayOfYear(st.end);
-    const bandIn = r0 - 9 * u, bandOut = r0 - 3.5 * u;
-    c.save();
-    c.strokeStyle = COL.ink; c.lineWidth = bandOut - bandIn; c.lineCap = "butt";
-    const prog = easeOut(clamp(p / 0.9));
-    const sStart = ang(si) - Math.PI / n, sEnd = ang(si) + (ei - si + 1) / n * Math.PI * 2 * prog - Math.PI / n;
-    c.beginPath(); c.arc(cx, cy, (bandIn + bandOut) / 2, sStart, sEnd); c.stroke();
-    c.restore();
-    // spokes
-    for (let i = 0; i < n; i++) {
-      const d = cal[i];
-      const appear = clamp((prog * n - i) / 6);
-      if (appear <= 0) continue;
-      const a = ang(i);
-      const inStreak = i >= si && i <= ei;
-      let len, color, alpha = appear, lw = Math.max(1.2, (Math.PI * 2 * r0 / n) * 0.62);
-      if (d.n === 0) { len = 3 * u; color = "#ffffff"; alpha = 0.55 * appear; }
-      else {
-        len = (6 * u + Math.sqrt(d.km / maxKm) * (maxLen - 6 * u));
-        color = inStreak ? "#ffffff" : COL.yellow;
-      }
-      c.save();
-      c.globalAlpha = alpha;
-      c.strokeStyle = color; c.lineWidth = lw; c.lineCap = "round";
-      c.beginPath();
-      c.moveTo(cx + Math.cos(a) * (r0 + 1.5 * u), cy + Math.sin(a) * (r0 + 1.5 * u));
-      c.lineTo(cx + Math.cos(a) * (r0 + 1.5 * u + len * appear), cy + Math.sin(a) * (r0 + 1.5 * u + len * appear));
-      c.stroke();
-      c.restore();
-    }
-    // month labels
-    for (let m = 0; m < 12; m++) {
-      const i = dayOfYear(data.year + "-" + String(m + 1).padStart(2, "0") + "-01");
-      const a = ang(i) - Math.PI / n;
-      const rr = r0 + maxLen + 13 * u;
-      const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
-      text(c, MON1[m], x, y + 3.5 * u, 10 * u, 700, "#ffffff", "center", 0.8 * clamp(p * 2));
-      c.save(); c.globalAlpha = 0.35 * clamp(p * 2); c.strokeStyle = "#fff"; c.lineWidth = 1;
-      c.beginPath(); c.moveTo(cx + Math.cos(a) * (r0 - 11 * u), cy + Math.sin(a) * (r0 - 11 * u));
-      c.lineTo(cx + Math.cos(a) * (r0 - 1 * u), cy + Math.sin(a) * (r0 - 1 * u)); c.stroke(); c.restore();
-    }
-    // centre type
-    const ca = clamp((p - 0.25) / 0.5);
-    text(c, fmtNum(st.days), cx, cy + 6 * u, 62 * u, 900, "#ffffff", "center", ca);
-    text(c, "DAYS IN A ROW", cx, cy + 26 * u, 11 * u, 700, "#ffffff", "center", 0.95 * ca, 0.12);
-    const sd = MONTHS[+st.start.slice(5, 7) - 1] + " " + (+st.start.slice(8, 10));
-    const ed = MONTHS[+st.end.slice(5, 7) - 1] + " " + (+st.end.slice(8, 10));
-    text(c, sd + " – " + ed, cx, cy + 42 * u, 12 * u, 600, "#ffffff", "center", 0.85 * ca);
-  }
-
   // ---------------- 2. elevation mountain ----------------
   function drawMountain(cv, data, p) {
     const { c, W, H, u } = setup(cv);
@@ -178,143 +114,6 @@
   }
 
   // ---------------- 3. sport bubbles + start-time clock ----------------
-  function drawSports(cv, data, p) {
-    const { c, W, H, u } = setup(cv);
-    const sports = data.sports;
-    const clock = data.viz.clock;
-    // layout: bubbles on the left ~ 58% width, clock on the right
-    let clockCx = W * 0.735, clockCy = H * 0.50;
-    let clockR = Math.min(W * 0.225, H * 0.40);
-    // bubbles: circle packing by area ~ km, simple vertical stack of the two big ones + small row
-    const maxKm = Math.max(...sports.map(s => s.km), 1);
-    // keep the cycling bubble clear of the clock and its "18" label
-    const Rmax = Math.min(W * 0.27, H * 0.33);
-    let fit = 1;
-    const rad = s => Math.max(5 * u, Rmax * fit * Math.sqrt(s.km / maxKm));
-    const big = sports.slice(0, 2), small = sports.slice(2);
-    // shrink the big bubbles only if the cycling circle would touch the clock's "18" label
-    // 1) move the clock right and shrink it a little, 2) move the bubbles left, 3) only then shrink bubbles
-    const Rc = big[0] ? rad(big[0]) : 0;
-    const need = Rc + 30 * u;
-    let bx = W * 0.30;
-    const clockLeftLimit = () => clockCx - clockR - need;
-    if (clockLeftLimit() < bx) {
-      clockCx = Math.min(W - clockR - 24 * u, clockCx + 0.04 * W);
-      clockR = Math.max(clockR * 0.88, clockR - 0.03 * W);
-    }
-    if (clockLeftLimit() < bx) bx = Math.max(Rc + 4 * u, clockLeftLimit());
-    if (clockLeftLimit() < bx) fit = Math.max(0.6, (clockCx - clockR - 30 * u - bx) / Math.max(1, Rc));
-    const bp = easeOut(clamp(p / 0.7));
-    const placed = [];
-    if (big[0]) placed.push({ s: big[0], x: bx, y: H * 0.36, r: rad(big[0]) });
-    if (big[1]) {
-      const r0 = placed[0].r, r1 = rad(big[1]);
-      placed.push({ s: big[1], x: bx - r0 * 0.15, y: placed[0].y + r0 + r1 + 4 * u, r: r1 });
-    }
-    big.forEach((s, i) => {
-      const q = placed[i];
-      const r = q.r * bp;
-      c.save();
-      c.beginPath(); c.arc(q.x, q.y, r, 0, Math.PI * 2);
-      c.fillStyle = i === 0 ? COL.orange : COL.ink;
-      c.fill();
-      c.restore();
-      const la = clamp((p - 0.35) / 0.4);
-      const tc = "#ffffff";
-      const qr = q.r;
-      const numSz = Math.min((i === 0 ? 38 : 23) * u, qr * 0.62);
-      const lblSz = Math.min((i === 0 ? 13 : 10.5) * u, qr * 0.25);
-      const kmSz = Math.min((i === 0 ? 11.5 : 9.5) * u, qr * 0.22);
-      const subSz = Math.min((i === 0 ? 11.5 : 9.2) * u, qr * 0.21);
-      text(c, (SPORT_SUM[s.sport] || s.sport).toUpperCase(), q.x, q.y - qr * 0.44, lblSz, 800, tc, "center", la, 0.08);
-      text(c, fmtNum(s.km), q.x, q.y + numSz * 0.22, numSz, 900, tc, "center", la);
-      text(c, "KM", q.x, q.y + numSz * 0.22 + kmSz * 1.25, kmSz, 700, tc, "center", 0.9 * la, 0.1);
-      text(c, s.count + "× · " + Math.round(s.hours) + " h", q.x, q.y + qr * 0.72, subSz, 600, tc, "center", 0.9 * la);
-    });
-    // small sports: tiny bubbles in a row under the running bubble, labels beneath;
-    // when there is no room below (story frame), a compact list under the clock
-    const row = small.filter(s => s.km > 0);
-    if (row.length) {
-      const rb = placed.length > 1 ? placed[1] : placed[0];
-      let y = rb.y + rb.r + 46 * u;
-      const tight = y > H - 22 * u;
-      const la = clamp((p - 0.5) / 0.4);
-      if (!tight) {
-        const yRow = Math.max(y, clockCy + clockR + 46 * u);
-        const yUse = yRow < H - 22 * u ? yRow : y;
-        const slot = (W * 0.92) / row.length;
-        row.forEach((s, i) => {
-          const x = W * 0.04 + slot * (i + 0.5);
-          const r = Math.max(4 * u, Rmax * 0.42 * Math.sqrt(s.km / maxKm)) * bp;
-          c.save(); c.beginPath(); c.arc(x, yUse - 16 * u, r, 0, Math.PI * 2); c.fillStyle = COL.orange; c.globalAlpha = 0.85; c.fill(); c.restore();
-          text(c, fmtNum(s.km) + " km", x, yUse + 4 * u, 11 * u, 800, COL.ink, "center", la);
-          text(c, (SPORT_SUM[s.sport] || s.sport), x, yUse + 17 * u, 10 * u, 600, COL.ink, "center", 0.82 * la);
-        });
-      } else {
-        const top0 = clockCy + clockR + 26 * u;
-        const step = 17 * u;
-        row.forEach((s, i) => {
-          const yy = top0 + i * step;
-          const r = Math.max(3 * u, Rmax * 0.30 * Math.sqrt(s.km / maxKm)) * bp;
-          c.save(); c.beginPath(); c.arc(W * 0.60, yy - 3.5 * u, r, 0, Math.PI * 2); c.fillStyle = COL.orange; c.globalAlpha = 0.85; c.fill(); c.restore();
-          text(c, fmtNum(s.km) + " km", W * 0.65, yy, 10.5 * u, 800, COL.ink, "left", la);
-          text(c, (SPORT_SUM[s.sport] || s.sport), W * 0.76, yy, 10 * u, 600, COL.ink, "left", 0.8 * la);
-        });
-      }
-    }
-    // start-time clock: 24 h, midnight at the top, clockwise; one dot per activity
-    const cp = clamp((p - 0.2) / 0.8);
-    c.save();
-    c.strokeStyle = COL.ink; c.globalAlpha = 0.25; c.lineWidth = 1.2 * u;
-    c.beginPath(); c.arc(clockCx, clockCy, clockR, 0, Math.PI * 2); c.stroke();
-    c.globalAlpha = 0.18;
-    c.beginPath(); c.arc(clockCx, clockCy, clockR * 0.62, 0, Math.PI * 2); c.stroke();
-    c.restore();
-    for (let h = 0; h < 24; h++) {
-      const a = -Math.PI / 2 + h / 24 * Math.PI * 2;
-      const major = h % 6 === 0;
-      c.save(); c.globalAlpha = major ? 0.7 : 0.3; c.strokeStyle = COL.ink; c.lineWidth = (major ? 1.6 : 1) * u;
-      c.beginPath();
-      c.moveTo(clockCx + Math.cos(a) * clockR, clockCy + Math.sin(a) * clockR);
-      c.lineTo(clockCx + Math.cos(a) * (clockR + (major ? 7 : 4) * u), clockCy + Math.sin(a) * (clockR + (major ? 7 : 4) * u));
-      c.stroke(); c.restore();
-      if (major) {
-        const rr = clockR + 19 * u;
-        text(c, String(h).padStart(2, "0"), clockCx + Math.cos(a) * rr, clockCy + Math.sin(a) * rr + 3.5 * u, 10 * u, 700, COL.ink, "center", 0.8);
-      }
-    }
-    const shown = Math.floor(cp * clock.length);
-    // radial histogram: one 15-minute bin per spoke, rides and runs stacked from the inner ring outwards
-    const NB = 96, bins = Array.from({ length: NB }, () => ({ ride: 0, run: 0, other: 0 }));
-    clock.forEach((a, i) => {
-      if (i >= shown) return;
-      const b = bins[Math.min(NB - 1, Math.floor(a.s / 1440 * NB))];
-      if (isRide(a.t)) b.ride++; else if (a.t === 'Run') b.run++; else b.other++;
-    });
-    const maxBin = Math.max(...bins.map(b => b.ride + b.run + b.other), 1);
-    const rin = clockR * 0.66, rout = clockR * 0.98;
-    const unit = (rout - rin) / Math.max(maxBin, 8);
-    bins.forEach((b, i) => {
-      const a = -Math.PI / 2 + (i + 0.5) / NB * Math.PI * 2;
-      let r = rin;
-      [['other', '#7b5aa6'], ['run', COL.ink], ['ride', COL.orange]].forEach(([k, col]) => {
-        if (!b[k]) return;
-        const r2 = r + b[k] * unit;
-        c.save(); c.strokeStyle = col; c.lineWidth = Math.max(1.2, (Math.PI * 2 * rin / NB) * 0.7); c.lineCap = 'butt';
-        c.beginPath(); c.moveTo(clockCx + Math.cos(a) * r, clockCy + Math.sin(a) * r);
-        c.lineTo(clockCx + Math.cos(a) * r2, clockCy + Math.sin(a) * r2); c.stroke(); c.restore();
-        r = r2;
-      });
-    });
-    // centre: share of activities started before 08:00 (computed)
-    const early = clock.filter(a => a.s < 8 * 60).length;
-    const la = clamp((p - 0.6) / 0.4);
-    text(c, Math.round(early / Math.max(1, clock.length) * 100) + "%", clockCx, clockCy + 4 * u, 30 * u, 900, COL.ink, "center", la);
-    text(c, "START BEFORE", clockCx, clockCy + 18 * u, 8.5 * u, 700, COL.ink, "center", 0.85 * la, 0.08);
-    text(c, "08:00", clockCx, clockCy + 29 * u, 8.5 * u, 700, COL.ink, "center", 0.85 * la, 0.08);
-    text(c, "START TIMES · 24 H", clockCx, clockCy - clockR - 32 * u, 10 * u, 800, COL.ink, "center", 0.9 * clamp(p * 2), 0.1);
-  }
-
   // ---------------- 4. monthly stream ----------------
   function smoothPath(c, pts, close) {
     if (!pts.length) return;
@@ -327,87 +126,6 @@
     }
     if (close) c.closePath();
   }
-  function drawStream(cv, data, p) {
-    const { c, W, H, u } = setup(cv);
-    const ms = data.viz.monthSports;
-    const order = data.sports.map(s => s.sport);
-    const rideK = order.filter(s => s === "Ride");
-    const runK = order.filter(s => s === "Run");
-    const otherK = order.filter(s => s !== "Ride" && s !== "Run");
-    const layers = [
-      { keys: rideK, color: COL.orange, label: "Cycling" },
-      { keys: runK, color: COL.ink, label: "Running" },
-      { keys: otherK, color: "#b79ad6", label: "Other sports" }
-    ].filter(l => l.keys.length);
-    const totals = ms.map(m => Object.values(m.km).reduce((a, b) => a + b, 0));
-    const maxT = Math.max(...totals, 1);
-    const left = 12 * u, right = W - 12 * u, top = 34 * u, bot = H - 24 * u;
-    const mid = (top + bot) / 2, amp = (bot - top) / 2;
-    const X = i => left + (i / 11) * (right - left);
-    const prog = easeInOut(clamp(p));
-    const xs = [];
-    for (let k = 0; k <= 110; k++) xs.push(k / 10); // sample positions in month units
-    const interp = (arr, x) => {
-      const i = Math.min(10, Math.floor(x)), f = x - i;
-      const a = arr[i], b = arr[Math.min(11, i + 1)];
-      const t = (1 - Math.cos(f * Math.PI)) / 2;
-      return a + (b - a) * t;
-    };
-    const layerVals = layers.map(l => ms.map(m => l.keys.reduce((s, k) => s + (m.km[k] || 0), 0)));
-    const cut = prog * 11;
-    c.save();
-    c.beginPath(); c.rect(0, 0, left + (right - left) * (cut / 11) + 0.5, H); c.clip();
-    let lower = totals.map(t => -t / 2);
-    layers.forEach((l, li) => {
-      const up = [], dn = [];
-      const topArr = lower.map((v, i) => v + layerVals[li][i]);
-      for (const x of xs) {
-        if (x > cut) break;
-        up.push([left + (x / 11) * (right - left), mid - interp(topArr, x) / maxT * amp * 2 * 0.5 * 2 / 1]);
-      }
-      // simpler: scale so max total spans amp*2
-      up.length = 0;
-      for (const x of xs) {
-        if (x > cut) break;
-        up.push([left + (x / 11) * (right - left), mid + interp(topArr, x) / maxT * amp]);
-        dn.push([left + (x / 11) * (right - left), mid + interp(lower, x) / maxT * amp]);
-      }
-      if (cut > 10 * 0 + 0 && xs[xs.length - 1] > cut) {
-        up.push([left + (cut / 11) * (right - left), mid + interp(topArr, cut) / maxT * amp]);
-        dn.push([left + (cut / 11) * (right - left), mid + interp(lower, cut) / maxT * amp]);
-      }
-      c.beginPath();
-      smoothPath(c, up);
-      for (let i = dn.length - 1; i >= 0; i--) c.lineTo(dn[i][0], dn[i][1]);
-      c.closePath();
-      c.fillStyle = l.color;
-      c.fill();
-      lower = topArr;
-    });
-    c.restore();
-    // month labels + separators
-    for (let m = 0; m < 12; m++) {
-      text(c, MON1[m], X(m), H - 7 * u, 10 * u, 700, COL.ink, "center", 0.75);
-    }
-    // biggest month marker
-    const bm = data.bigMonth;
-    const bi = bm.m - 1;
-    if (prog > (bi + 0.2) / 11) {
-      const x = X(bi);
-      const yTop = mid + (-totals[bi] / 2) / maxT * amp;
-      c.save(); c.strokeStyle = COL.ink; c.globalAlpha = 0.6; c.lineWidth = 1.2 * u;
-      c.beginPath(); c.moveTo(x, yTop - 4 * u); c.lineTo(x, yTop - 16 * u); c.stroke(); c.restore();
-      text(c, MONTHS[bi] + " · " + fmtNum(bm.km) + " km", x, yTop - 20 * u, 12 * u, 800, COL.ink, bi > 8 ? "right" : "center", 1);
-    }
-    // legend
-    let lx = left;
-    layers.forEach(l => {
-      c.save(); c.fillStyle = l.color; c.beginPath(); c.arc(lx + 4 * u, 12 * u, 4 * u, 0, Math.PI * 2); c.fill(); c.restore();
-      text(c, l.label, lx + 12 * u, 15.5 * u, 11 * u, 700, COL.ink, "left", 0.9);
-      lx += 12 * u + l.label.length * 6.2 * u + 14 * u;
-    });
-  }
-
   // ---------------- 5. moments on a year line ----------------
   function momentsLayout(data) {
     const ms = data.moments.slice().sort((a, b) => a.date < b.date ? -1 : 1);
@@ -549,9 +267,9 @@
     const ease = t => 1 - Math.pow(1 - clamp(t), 3);
 
     // vertical layout as fractions of H (with top safe padding so 158 never clips)
-    const A0 = 6 * u, A1 = 0.40 * H;        // Gazzaniga block
-    const B0 = 0.43 * H, B1 = 0.75 * H;     // San Vigilio block
-    const C0 = 0.785 * H, C1 = H;           // Sorsi block
+    const A0 = 6 * u, A1 = 0.355 * H;       // Gazzaniga block
+    const B0 = 0.38 * H, B1 = 0.685 * H;    // San Vigilio block
+    const C0 = 0.71 * H, C1 = H;            // Sorsi block (2 rows of 7 cups)
 
     const head = (c0, name, sub, big, bigLabel, y, alpha) => {
       text(c, name, L, y + 22 * u, 20 * u, 800, ink, "left", alpha);
@@ -676,27 +394,616 @@
       if (best.length && !story) text(c, "fastest " + best.join(" · "), Rr, ly, 11 * u, 600, ink, "right", 0.75 * a);
     }
 
-    // ===== C. Sorsi e Bocconi: one cup per coffee day =====
+    // ===== C. Sorsi e Bocconi: one hand-sketched steaming cup per coffee day (2 rows if > 8) =====
     if (so) {
-      const a = ease((prog - 0.6) / 0.3);
+      const a = ease((prog - 0.55) / 0.3);
       const days = so.days.filter(x => x.kind === "coffee");
-      head(0, so.place, "Coffee stops", so.coffeeStopDays, "coffee days", C0, a);
+      head(0, so.place, "Coffee stops in Bergamo", so.coffeeStopDays, "coffee days", C0, a);
       const n = days.length;
-      const slot = Wd / Math.max(n, 1);
-      const cw = Math.min(slot * 0.52, (C1 - C0 - 70 * u) * 0.8);
-      const ch = cw * 0.86;
-      const yTop = C0 + 56 * u;
+      const rows = n > 8 ? 2 : 1;
+      const perRow = Math.ceil(n / rows);
+      const slot = Wd / Math.max(perRow, 1);
+      const availH = C1 - (C0 + 52 * u);
+      const rowH = availH / rows;
+      const cw = Math.min(slot * 0.44, rowH * 0.44);
+      const ch = cw * 0.84;
       days.forEach((x, i) => {
-        const ai = a * clamp((prog - 0.6 - i * 0.03) / 0.25 + 0.2);
-        const cx0 = L + slot * i + (slot - cw) / 2 - cw * 0.06;
+        const rIdx = Math.floor(i / perRow), cIdx = i % perRow;
+        const inThisRow = rIdx === rows - 1 ? n - rIdx * perRow : perRow;
+        const rowLeft = L + (Wd - inThisRow * slot) / 2;
+        const ai = a * clamp((prog - 0.55 - i * 0.02) / 0.25 + 0.25);
+        const cx0 = rowLeft + slot * cIdx + (slot - cw) / 2 - cw * 0.06;
+        const yTop = C0 + 56 * u + rIdx * rowH + 6 * u;
         c.save(); c.globalAlpha = ai;
+        // rising burgundy steam squiggles
+        c.strokeStyle = COL.burgundy; c.lineWidth = 1.2 * u; c.lineCap = "round";
+        for (let st = 0; st < 2; st++) {
+          const sx = cx0 + cw * (0.34 + st * 0.32);
+          c.beginPath();
+          c.moveTo(sx, yTop - 2 * u);
+          c.quadraticCurveTo(sx - 2.2 * u, yTop - 5.5 * u, sx + 1 * u, yTop - 8.5 * u);
+          c.stroke();
+        }
         cup(c, cx0, yTop, cw, ch, orange, ink, 1.4 * u);
         c.restore();
         const lab = MON3[+x.date.slice(5, 7) - 1] + " " + (+x.date.slice(8, 10));
-        text(c, lab, L + slot * (i + 0.5), yTop + ch * 1.2 + 16 * u, 10 * u, 700, ink, "center", 0.8 * ai);
+        text(c, lab, rowLeft + slot * (cIdx + 0.5), yTop + ch + 13 * u, 9.2 * u, 700, ink, "center", 0.82 * ai);
       });
     }
   }
 
-  window.WrappedViz = { drawYearRing, drawMountain, drawSports, drawStream, drawRitual, drawRituals, setup, text, dayOfYear, MONTHS, COL, fmtNum };
+
+  // ---------------- 7. v6 Napkin-Sketch Animated Tally ----------------
+  function srng(seed) {
+    let s = seed >>> 0;
+    return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  }
+  function skLine(c, x1, y1, x2, y2, seed, amp, prog = 1) {
+    const r = srng(seed);
+    const ex = x1 + (x2 - x1) * clamp(prog), ey = y1 + (y2 - y1) * clamp(prog);
+    const dist = Math.hypot(ex - x1, ey - y1);
+    if (dist < 0.5) return;
+    const steps = Math.max(3, Math.ceil(dist / 10));
+    c.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const jx = (i > 0 && i < steps) ? (r() - 0.5) * amp : 0;
+      const jy = (i > 0 && i < steps) ? (r() - 0.5) * amp : 0;
+      const x = x1 + (ex - x1) * t + jx, y = y1 + (ey - y1) * t + jy;
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    c.stroke();
+  }
+  function skCircle(c, cx, cy, rx, ry, seed, amp, prog = 1) {
+    const r = srng(seed);
+    const N = 32;
+    const maxI = Math.max(2, Math.floor(N * clamp(prog)));
+    c.beginPath();
+    for (let i = 0; i <= maxI; i++) {
+      const a = -Math.PI * 0.65 + (i / N) * Math.PI * 2.12;
+      const dr = (r() - 0.5) * amp;
+      const x = cx + Math.cos(a) * (rx + dr);
+      const y = cy + Math.sin(a) * (ry + dr);
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    c.stroke();
+  }
+  function mustardBrush(c, x, y, w, h, seed, prog = 1) {
+    const r = srng(seed);
+    const pw = w * clamp(prog);
+    if (pw < 2) return;
+    c.save();
+    c.strokeStyle = COL.mustard;
+    c.lineCap = "round";
+    for (let k = 0; k < 3; k++) {
+      c.lineWidth = h * (0.44 + r() * 0.14);
+      const yy = y + (k - 1) * h * 0.24;
+      skLine(c, x, yy, x + pw, yy + (r() - 0.5) * h * 0.15, seed + k * 19, h * 0.14, 1);
+    }
+    c.restore();
+  }
+  function brushText(c, s, x, y, size, color, align = "left", alpha = 1, family = "Caveat Brush, Barlow, sans-serif") {
+    if (alpha <= 0.004) return;
+    c.save();
+    c.globalAlpha = clamp(alpha);
+    c.fillStyle = color;
+    c.textAlign = align;
+    c.textBaseline = "alphabetic";
+    c.font = "400 " + size + "px " + family;
+    c.fillText(String(s), x, y);
+    c.restore();
+  }
+
+  // ---------------- 7. v7 Organic Oil-Pastel Napkin Tally ----------------
+  const TALLY_SPRITES = {};
+  const SPRITE_NAMES = ["shoe", "ribbon", "cup", "mountain", "runner", "bike", "compass"];
+  const spritesReady = window.Paint10.ready;
+
+
+  function srng(seed) {
+    let s = seed | 0;
+    return () => { s = (s * 1664525 + 1013904223) | 0; return ((s >>> 0) % 10000) / 10000; };
+  }
+
+  function pastelSwipe(c, x, y, w, h, color, seed, prog = 1, angle = -0.025) {
+    if (prog <= 0.01) return;
+    const r = srng(seed);
+    c.save();
+    c.translate(x + w * 0.5, y + h * 0.5);
+    c.rotate(angle);
+    const pw = w * prog;
+    const strokes = 11;
+    for (let i = 0; i < strokes; i++) {
+      const t = i / (strokes - 1);
+      const yy = -h * 0.44 + t * h * 0.88 + (r() - 0.5) * h * 0.16;
+      const x0 = -w * 0.5 + (r() - 0.5) * 8;
+      const x1 = -w * 0.5 + pw + (r() - 0.5) * 8;
+      c.strokeStyle = color;
+      c.globalAlpha = 0.24 + r() * 0.34;
+      c.lineWidth = Math.max(2, h * (0.16 + r() * 0.16));
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(x0, yy);
+      c.quadraticCurveTo((x0 + x1) * 0.5, yy + (r() - 0.5) * 5, x1, yy + (r() - 0.5) * 4);
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  function crayonRule(c, x0, y0, x1, y1, color, lw, seed, prog = 1) {
+    if (prog <= 0.01) return;
+    const r = srng(seed);
+    const steps = 16;
+    const ex = x0 + (x1 - x0) * prog;
+    const ey = y0 + (y1 - y0) * prog;
+    c.save();
+    c.strokeStyle = color;
+    c.lineCap = "round";
+    for (let pass = 0; pass < 2; pass++) {
+      c.globalAlpha = pass === 0 ? 0.72 : 0.35;
+      c.lineWidth = lw * (pass === 0 ? 1 : 0.65);
+      c.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const px = x0 + (ex - x0) * t + (r() - 0.5) * 1.6;
+        const py = y0 + (ey - y0) * t + (r() - 0.5) * 2.1;
+        if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      }
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  function drawSprite(c, name, cx, cy, maxW, maxH, rot, alpha, scale) {
+    const im = TALLY_SPRITES[name];
+    if (!im || alpha <= 0.01) return;
+    const s = Math.min(maxW / im.naturalWidth, maxH / im.naturalHeight) * scale;
+    const dw = im.naturalWidth * s, dh = im.naturalHeight * s;
+    c.save();
+    c.globalAlpha = alpha;
+    c.translate(cx, cy);
+    c.rotate(rot);
+    c.drawImage(im, -dw / 2, -dh / 2, dw, dh);
+    c.restore();
+  }
+
+  function handText(c, str, x, y, size, color, align = "left", alpha = 1, family = "'Caveat Brush', Barlow, sans-serif", rot = 0) {
+    if (alpha <= 0.01) return;
+    c.save();
+    c.globalAlpha = alpha;
+    c.translate(x, y);
+    if (rot) c.rotate(rot);
+    c.font = "400 " + size.toFixed(1) + "px " + family;
+    c.fillStyle = color;
+    c.textAlign = align;
+    c.textBaseline = "alphabetic";
+    c.fillText(str, 0, 0);
+    c.restore();
+  }
+
+
+  const F9 = "Barlow, Arial, sans-serif";
+  const C9 = ["#e64a00","#000080","#008080","#8b1e32","#7a4ca8","#a06d00","#17669a"];
+  function t9(c,s,x,y,size,color="#101010",weight=600,align="left",maxW=0){
+    s=String(s); c.save();
+    let f=size;
+    c.font=weight+" "+f+"px "+F9;
+    if(maxW>0){const m=c.measureText(s).width;if(m>maxW){f=f*maxW/m;c.font=weight+" "+f+"px "+F9;}}
+    c.fillStyle=color;c.textAlign=align;c.textBaseline="middle";c.fillText(s,x,y);c.restore();
+    return f;
+  }
+  function bevel9(c,x,y,w,h,fill="#ffffff",sunken=true,u=1){
+    c.save();c.fillStyle=fill;c.fillRect(x,y,w,h);
+    const b=Math.max(1,1.5*u);
+    c.fillStyle=sunken?"#808080":"#ffffff";c.fillRect(x,y,w,b);c.fillRect(x,y,b,h);
+    c.fillStyle=sunken?"#ffffff":"#404040";c.fillRect(x,y+h-b,w,b);c.fillRect(x+w-b,y,b,h);
+    c.restore();
+  }
+  function icon9(c,name,cx,cy,s,color){
+    const aliases={route:"compass",streak:"flame",dots:"tree",wheel:"bike",tape:"ribbon",pins:"globe",run:"shoe",bars:"folder"};
+    const im=window.Paint10&&window.Paint10.images[aliases[name]||name];
+    if(!im||!im.complete||!im.naturalWidth)return;
+    const k=Math.min(s/im.naturalWidth,s/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;
+    c.save();c.imageSmoothingEnabled=false;
+    c.drawImage(im,cx-w/2,cy-h/2,w,h);c.restore();
+  }
+
+  function spray10(c,cx,cy,rx,ry,color,count,seed,u){
+    let s=seed*9301+49297;
+    const rnd=()=>{s=(s*16807)%2147483647;return (s-1)/2147483646;};
+    c.save();c.fillStyle=color;
+    for(let i=0;i<count;i++){
+      const a=rnd()*Math.PI*2,r=Math.sqrt(rnd());
+      const x=cx+Math.cos(a)*rx*r,y=cy+Math.sin(a)*ry*r;
+      const z=(rnd()>.8?1.8:1)*u;
+      c.fillRect(x,y,z,z);
+    }
+    c.restore();
+  }
+
+  function cell9(c,it,x,y,w,h,u,i,p){
+    const a=clamp((p-i*.065)/.18);
+    if(a<=0)return;
+    const e=easeOut(a),col=it.color||C9[i%C9.length];
+    c.save();c.globalAlpha=a;
+    const compact=h<92*u;
+    const pad=Math.min(12*u,w*.06);
+    const icon=Math.min(w*.28,h*.46,54*u);
+    const ix=x+w-pad-icon/2, iy=y+h*.36;
+    icon9(c,it.icon||"bars",ix,iy,icon,col);
+    const num=typeof it.value==="number" ? (it.prefix||"")+(it.decimal?it.value.toFixed(1):fmtNum(Math.round(it.value*(STORY9?.999999:1)))) : String(it.value);
+    const shown=typeof it.value==="number" && !it.decimal ? (it.prefix||"")+fmtNum(Math.round(it.value*e))+(it.suffix||"") : num;
+    const full=typeof it.value==="number" && !it.decimal ? (it.prefix||"")+fmtNum(it.value)+(it.suffix||"") : num;
+    let fs=Math.min(48*u,h*.43);
+    c.font="800 "+fs+"px "+F9;
+    const avail=w-pad*2-icon-6*u;
+    const mw=c.measureText(full).width;
+    if(mw>avail)fs*=avail/mw;
+    const cy=y+h*.36;
+    t9(c,shown,x+pad,cy,fs,col,800);
+    const labelY=y+h*(it.sub?.65:.70);
+    t9(c,it.label,x+pad,labelY,Math.min(16*u,h*.19),"#111",700,"left",w-pad*2);
+    if(it.sub){
+      const fs=Math.min(12*u,h*.15);
+      c.font="500 "+fs+"px "+F9;
+      if(c.measureText(it.sub).width>w-pad*2 && h>110*u){
+        const tokens=String(it.sub).split(" · ");
+        let lines=[];
+        let current="";
+        tokens.forEach(tok=>{
+          const candidate=current?current+" · "+tok:tok;
+          if(current && c.measureText(candidate).width>w-pad*2){lines.push(current);current=tok;}
+          else current=candidate;
+        });
+        if(current)lines.push(current);
+        if(lines.length===2){
+          t9(c,lines[0],x+pad,y+h*.78,fs,"#444",500,"left",w-pad*2);
+          t9(c,lines[1],x+pad,y+h*.78+fs*1.25,fs,"#444",500,"left",w-pad*2);
+        }else if(lines.length===3){
+          lines.forEach((ln,j)=>t9(c,ln,x+pad,y+h*.75+j*fs*1.08,fs*.94,"#444",500,"left",w-pad*2));
+        }else t9(c,it.sub,x+pad,y+h*.82,fs,"#444",500,"left",w-pad*2);
+      }else t9(c,it.sub,x+pad,y+h*.82,fs,"#444",500,"left",w-pad*2);
+    }
+    c.restore();
+  }
+  const STORY9=false;
+
+  function sheet9(c,W,u){
+    c.fillStyle="#fff";c.fillRect(0,0,W,0);
+  }
+
+  function grid9(c,items,x,y,w,h,u,p,cols=2){
+    const rows=Math.ceil(items.length/cols),cw=w/cols,ch=h/rows;
+    items.forEach((it,i)=>{
+      const r=Math.floor(i/cols),k=i%cols;
+      cell9(c,it,x+k*cw,y+r*ch,cw,ch,u,i,p);
+    });
+    c.save();c.strokeStyle="#c7c7c7";c.lineWidth=Math.max(1,u);c.setLineDash([2*u,3*u]);
+    for(let r=1;r<rows;r++){c.beginPath();c.moveTo(x+6*u,y+r*ch);c.lineTo(x+w-6*u,y+r*ch);c.stroke();}
+    for(let k=1;k<cols;k++){c.beginPath();c.moveTo(x+k*cw,y+8*u);c.lineTo(x+k*cw,y+h-8*u);c.stroke();}
+    c.restore();
+  }
+
+  function section9(c,label,x,y,w,u,right=""){
+    c.fillStyle="#000080";c.fillRect(x,y,w,23*u);
+    const g=c.createLinearGradient(x,y,x+w,y);g.addColorStop(0,"#000080");g.addColorStop(1,"#1084d0");
+    c.fillStyle=g;c.fillRect(x,y,w,23*u);
+    t9(c,label,x+8*u,y+12*u,12*u,"#fff",700,"left",right?w*.57:w-16*u);
+    if(right)t9(c,right,x+w-8*u,y+12*u,11*u,"#fff",600,"right",w*.40);
+  }
+
+  function drawYearRing(cv,data,p){
+    const {c,W,H}=setup(cv); const u=Math.min(W/390,H/730);
+    const t=data.totals;
+    c.fillStyle="#fff";c.fillRect(0,0,W,H);
+    const q=clamp(p/.55);
+    const items=[
+      {value:t.km,label:"kilometres",icon:"route",color:"#d94800"},
+      {value:t.hours,label:"hours moving",icon:"clock",color:"#000080"},
+      {value:t.activities,label:"activities",icon:"pulse",color:"#008080"},
+      {value:t.elev,label:"metres climbed",sub:data.viz.everest.times.toFixed(1)+" × Everest",icon:"mtn",color:"#8b1e32"},
+      {value:t.activeDays,label:"active days",icon:"calendar",color:"#000080"},
+      {value:data.streak.days,label:"days in a row",sub:fmtDay9(data.streak.start)+" – "+fmtDay9(data.streak.end),icon:"streak",color:"#d94800"}
+    ];
+    const gh=H*.665;
+    grid9(c,items,0,0,W,gh,u,q,2);
+    const y0=gh+10*u;
+    section9(c,"Every day of "+data.year,0,y0,W,u,fmtNum(t.activeDays)+" active days");
+    const cal=data.viz.calendar;
+    const top=y0+31*u,bottom=H-34*u;
+    // Twelve monthly rows, up to 31 days across: square cells like a Windows calendar.
+    const left=43*u,right=W-9*u;
+    const cw=(right-left)/31;
+    const ch=(bottom-top)/12;
+    const size=Math.min(cw-1.4*u,ch-1.4*u);
+    const sizeX=Math.min(cw-1.4*u,Math.max(size,cw*.9));
+    const sizeY=Math.min(ch-1.4*u,Math.max(size,cw*1.45));
+    const max=Math.max(...cal.map(d=>d.km),1);
+    for(let m=0;m<12;m++)t9(c,MONTHS[m],left-7*u,top+(m+.5)*ch,Math.min(10.5*u,ch*.78),"#444",600,"right",left-9*u);
+    const prog=clamp((p-.25)/.75);
+    cal.forEach((d,i)=>{
+      const m=+d.d.slice(5,7)-1,day=+d.d.slice(8,10)-1;
+      const x=left+day*cw+(cw-sizeX)/2,y=top+m*ch+(ch-sizeY)/2;
+      let fill="#eeeeee";
+      if(d.d>data.dateRange.end)fill="#f7f7f7";
+      else if(d.n>0){
+        const v=Math.sqrt(d.km/max);
+        fill=v>.72?"#b83200":v>.48?"#fc4c02":v>.25?"#ff914d":"#ffc49e";
+      }
+      c.globalAlpha=i/cal.length<=prog?1:.18;
+      c.fillStyle=fill;c.fillRect(x,y,Math.max(1,sizeX),Math.max(1,sizeY));
+    });
+    c.globalAlpha=1;
+    const ly=H-16*u;
+    const rest=cal.filter(d=>d.n===0&&d.d<=data.dateRange.end).length;
+    t9(c,rest+(rest===1?" rest day":" rest days")+" · one square per day",8*u,ly,11*u,"#333",600,"left",W*.55);
+    let lx=W-8*u-5*13*u;
+    t9(c,"less",lx-6*u,ly,10.5*u,"#555",500,"right");
+    ["#eeeeee","#ffc49e","#ff914d","#fc4c02","#b83200"].forEach((f,i)=>{c.fillStyle=f;c.fillRect(lx+i*13*u,ly-5*u,10*u,10*u);});
+  }
+  function fmtDay9(s){return MONTHS[+s.slice(5,7)-1]+" "+(+s.slice(8,10));}
+
+
+  function drawSports(cv,data,p){
+    const {c,W,H}=setup(cv);const u=Math.min(W/390,H/390);
+    c.fillStyle="#fff";c.fillRect(0,0,W,H);
+    const sp=data.sports.filter(s=>s.km>0);
+    const icons={Ride:"bike",Run:"run",VirtualRide:"virtual",BackcountrySki:"ski",Hike:"hike",Swim:"swim",AlpineSki:"ski"};
+    const topH=H*.34,cw=W/2;
+    sp.slice(0,2).forEach((s,i)=>{
+      cell9(c,{value:s.km,label:(SPORT_SUM[s.sport]||s.sport)+" · km",sub:s.count+"× · "+Math.round(s.hours)+" h",icon:icons[s.sport],color:i===0?"#d94800":"#000080"},i*cw,0,cw,topH,Math.min(u*1.35,topH/100),i,clamp(p/.7));
+    });
+    const rest=sp.slice(2);
+    const y0=topH, avail=H*.43, rh=avail/rest.length;
+    const max=Math.max(...rest.map(s=>s.km),1);
+    c.fillStyle="#c7c7c7";c.fillRect(6*u,topH,W-12*u,Math.max(1,u));
+    rest.forEach((s,i)=>{
+      const a=clamp((p-.1-i*.06)/.25);c.save();c.globalAlpha=a;
+      const y=y0+i*rh+rh/2,col=C9[(i+2)%C9.length];
+      icon9(c,icons[s.sport]||"bars",18*u,y,Math.min(20*u,rh*.72),col);
+      t9(c,SPORT_SUM[s.sport]||s.sport,36*u,y,Math.min(13*u,rh*.48),"#111",600,"left",W*.25);
+      const bx=W*.37,bw=W*.36;
+      bevel9(c,bx,y-5*u,bw,10*u,"#f0f0f0",true,.6*u);
+      const fill=(bw-3*u)*s.km/max*easeOut(a);
+      c.fillStyle=col;
+      for(let x=0;x<fill;x+=7*u)c.fillRect(bx+1.5*u+x,y-3*u,Math.min(5*u,fill-x),6*u);
+      t9(c,fmtNum(s.km)+" km",W-8*u,y,Math.min(13*u,rh*.48),col,700,"right",W*.23);
+      c.restore();
+    });
+    const clock=data.viz.clock,early=clock.filter(a=>a.s<480).length;
+    const by=H*.80;
+    c.fillStyle="#f3f3f3";c.fillRect(0,by,W,H-by);
+    const a=clamp((p-.45)/.35);c.save();c.globalAlpha=a;
+    t9(c,Math.round(early/Math.max(1,clock.length)*100)+"%",10*u,by+(H-by)*.35,Math.min(30*u,(H-by)*.43),"#000080",800);
+    t9(c,"started before 08:00",10*u,by+(H-by)*.76,Math.min(11.5*u,(H-by)*.2),"#333",600,"left",W*.39);
+    const bins=Array(24).fill(0);
+    clock.forEach(v=>bins[Math.min(23,Math.floor(v.s/60))]++);
+    const bm=Math.max(...bins,1),bx=W*.45,bw=W*.52,base=H-16*u,bh=(H-by)-27*u;
+    bins.forEach((n,i)=>{
+      const h=bh*n/bm*easeOut(a);
+      c.fillStyle=i<8?"#000080":"#fc4c02";
+      c.fillRect(bx+i*bw/24,base-h,Math.max(1,bw/24-1.5*u),h);
+    });
+    [0,8,16,23].forEach(i=>t9(c,String(i).padStart(2,"0"),bx+(i+.5)*bw/24,H-7*u,9*u,"#444",600,"center"));
+    c.restore();
+  }
+
+  function drawStream(cv,data,p){
+    const {c,W,H}=setup(cv);const u=Math.min(W/390,H/210);
+    c.fillStyle="#fff";c.fillRect(0,0,W,H);
+    const ms=data.viz.monthSports;
+    const layers=[
+      {label:"Cycling",color:"#fc4c02",f:k=>k==="Ride"},
+      {label:"Running",color:"#000080",f:k=>k==="Run"},
+      {label:"Other sports",color:"#008080",f:k=>k!=="Ride"&&k!=="Run"}
+    ];
+    const vals=ms.map(m=>layers.map(l=>Object.entries(m.km).reduce((s,[k,v])=>s+(l.f(k)?v:0),0)));
+    const totals=vals.map(v=>v.reduce((a,b)=>a+b,0)),max=Math.max(...totals,1);
+    let lx=8*u;
+    layers.forEach(l=>{
+      c.fillStyle=l.color;c.fillRect(lx,9*u,9*u,9*u);
+      t9(c,l.label,lx+13*u,14*u,11*u,"#222",600);
+      c.font="600 "+11*u+"px "+F9;lx+=30*u+c.measureText(l.label).width;
+    });
+    const left=7*u,right=W-7*u,top=43*u,base=H-23*u,step=(right-left)/12;
+    c.save();c.strokeStyle="#dedede";c.lineWidth=Math.max(1,u);
+    for(let i=0;i<=2;i++){const y=base-(base-top)*i/2;c.beginPath();c.moveTo(left,y);c.lineTo(right,y);c.stroke();}
+    c.restore();
+    const e=easeOut(clamp(p));
+    vals.forEach((v,i)=>{
+      let y=base;const w=step*.66,x=left+i*step+(step-w)/2;
+      v.forEach((n,j)=>{const h=(base-top)*n/max*e;c.fillStyle=layers[j].color;c.fillRect(x,y-h,w,h);y-=h;});
+      t9(c,MON1[i],x+w/2,H-11*u,11*u,"#222",700,"center");
+    });
+    const bi=data.bigMonth.m-1;
+    if(e>.8){
+      const x=left+(bi+.5)*step,y=base-(base-top)*totals[bi]/max*e;
+      t9(c,MONTHS[bi]+" · "+fmtNum(data.bigMonth.km)+" km",x,Math.max(31*u,y-11*u),11.5*u,"#111",700,bi<2?"left":bi>9?"right":"center",W*.5);
+    }
+  }
+
+  function drawTally(cv,data,p){
+    const {c,W,H}=setup(cv);const u=Math.min(W/390,H/650);
+    c.save();
+    c.fillStyle="#008080";c.fillRect(0,0,W,H);
+    c.fillStyle="#168d8c";
+    for(let y=3*u,row=0;y<H;y+=12*u,row++)for(let x=(row%2?3:9)*u;x<W;x+=12*u)c.fillRect(x,y,2*u,2*u);
+    const by={};(data.tally||[]).forEach(it=>by[it.id]=it);
+    const keys=["hm","mara","sorsi","gazz","sv","r100"];
+    const themes=[
+      {sky:"#a9e4ff",ground:"#e87932",bar:"#000080",num:"#e43b00",deco:"flag",file:".bmp"},
+      {sky:"#fff0a8",ground:"#55b84b",bar:"#800080",num:"#000080",deco:"ribbon"},
+      {sky:"#ffd9c4",ground:"#b87545",bar:"#800000",num:"#a00000",deco:"heart"},
+      {sky:"#9fddff",ground:"#3daa45",bar:"#006000",num:"#006020",deco:"tree"},
+      {sky:"#ffe7a0",ground:"#70b83c",bar:"#000080",num:"#800080",deco:"sun"},
+      {sky:"#c4f1ed",ground:"#808080",bar:"#800000",num:"#0000a8",deco:"cloud"}
+    ];
+    const top=4*u,footer=29*u,countryH=H*.158;
+    const gh=H-footer-countryH-top-4*u;
+    const gapX=7*u,gapY=8*u;
+    const cw=(W-10*u-gapX)/2,ch=(gh-2*gapY)/3;
+
+    keys.forEach((key,i)=>{
+      const it=by[key],th=themes[i];
+      const a=clamp((p-i*.085)/.18);
+      if(a<=0)return;
+      const e=easeOut(a);
+      const row=Math.floor(i/2),col=i%2;
+      const x=4*u+col*(cw+gapX);
+      const y=top+row*(ch+gapY)+(1-e)*12*u;
+      const w=cw,h=ch-2*u;
+      c.save();c.globalAlpha=a;
+      c.fillStyle="#005959";c.fillRect(x+3*u,y+3*u,w,h);
+      bevel9(c,x,y,w,h,"#c0c0c0",false,u*1.3);
+      const tx=x+3*u,ty=y+3*u,tw=w-6*u,tht=Math.min(22*u,h*.17);
+      const g=c.createLinearGradient(tx,0,tx+tw,0);g.addColorStop(0,th.bar);g.addColorStop(1,"#1084d0");
+      c.fillStyle=g;c.fillRect(tx,ty,tw,tht);
+      t9(c,it.label,tx+5*u,ty+tht/2+.5*u,Math.min(13.5*u,tht*.66),"#ffffff",700,"left",tw-23*u);
+      bevel9(c,tx+tw-15*u,ty+3*u,12*u,tht-6*u,"#c0c0c0",false,.5*u);
+      t9(c,"×",tx+tw-9*u,ty+tht/2,10*u,"#000",700,"center");
+
+      const bx=tx,byy=ty+tht+3*u,bw=tw;
+      const subH=Math.min(34*u,h*.23);
+      const bh=h-(byy-y)-subH-4*u;
+      c.save();c.beginPath();c.rect(bx,byy,bw,bh);c.cursor=0;c.clip();
+      c.fillStyle=th.sky;c.fillRect(bx,byy,bw,bh);
+      c.fillStyle=th.ground;
+      c.beginPath();c.moveTo(bx,byy+bh*.80);
+      for(let j=0;j<=12;j++){const xx=bx+bw*j/12;c.lineTo(xx,byy+bh*(.73+.06*Math.sin(j*.9+i*1.7)));}
+      c.lineTo(bx+bw,byy+bh);c.lineTo(bx,byy+bh);c.closePath();c.fill();
+
+      if(key==="hm"){
+        c.strokeStyle="#fff";c.lineWidth=1.5*u;
+        for(let j=0;j<2;j++){c.beginPath();c.moveTo(bx,byy+bh*(.84+j*.1));c.lineTo(bx+bw,byy+bh*(.81+j*.1));c.stroke();}
+      }else if(key==="mara"){
+        const cols=["#ff0000","#0000ff","#00a000","#ff00ff","#ff8000"];
+        for(let j=0;j<30;j++){
+          c.fillStyle=cols[j%cols.length];
+          const xx=bx+((j*47+13)%97)/97*bw,yy=byy+((j*29+7)%89)/89*bh*.72;
+          c.fillRect(xx,yy,2.5*u,(j%2?4:2.5)*u);
+        }
+      }else if(key==="sorsi"){
+        c.strokeStyle="#f2bba3";c.lineWidth=u;
+        for(let xx=bx;xx<bx+bw;xx+=13*u){c.beginPath();c.moveTo(xx,byy);c.lineTo(xx,byy+bh*.75);c.stroke();}
+        for(let yy=byy;yy<byy+bh*.74;yy+=13*u){c.beginPath();c.moveTo(bx,yy);c.lineTo(bx+bw,yy);c.stroke();}
+      }else if(key==="r100"){
+        c.fillStyle="#6d6d6d";c.fillRect(bx,byy+bh*.76,bw,bh*.24);
+        c.fillStyle="#ffff80";
+        for(let xx=bx+4*u;xx<bx+bw;xx+=22*u)c.fillRect(xx,byy+bh*.9,12*u,2*u);
+      }
+      spray10(c,bx+bw*.73,byy+bh*.47,bw*.26,bh*.43,key==="sorsi"?"#ffffff":"rgba(255,255,255,.85)",85,i+2,u);
+
+      const right=i%2===0;
+      const artS=Math.min(bw*.49,bh*.94);
+      const artX=right?bx+bw-artS*.52-3*u:bx+artS*.52+3*u;
+      const icon=key==="sv"?"boots":it.icon;
+      icon9(c,icon,artX,byy+bh*.51,artS);
+      // Small companion doodle in the upper corner of the drawing side.
+      const decoS=Math.min(25*u,bh*.30);
+      if(key==="gazz"||key==="sv"||key==="r100"||key==="mara"){
+        icon9(c,th.deco,right?bx+bw-decoS*.65:bx+decoS*.65,byy+decoS*.62,decoS);
+        icon9(c,icon,artX+(right?-5:5)*u,byy+bh*.59,artS*.86);
+      }
+
+      const numX=right?bx+8*u:bx+bw-8*u;
+      const align=right?"left":"right";
+      const full=fmtNum(it.count),shown=fmtNum(Math.round(it.count*e));
+      let fs=Math.min(57*u,bh*.62);
+      const nf='px "WA Slab", Barlow, sans-serif';
+      c.font=fs+nf;
+      const maxN=bw-artS-15*u;
+      if(c.measureText(full).width>maxN)fs*=maxN/c.measureText(full).width;
+      c.font=fs+nf;c.textAlign=align;c.textBaseline="middle";c.lineJoin="round";
+      const ny=byy+bh*.46;
+      c.strokeStyle="#151515";c.lineWidth=5*u;
+      c.strokeText(shown,numX+2.5*u,ny+3*u);
+      c.fillStyle="#151515";c.fillText(shown,numX+2.5*u,ny+3*u);
+      c.strokeText(shown,numX,ny);
+      c.fillStyle="#ffffff";c.lineWidth=2.4*u;c.strokeStyle="#ffffff";c.strokeText(shown,numX,ny);
+      c.fillStyle=th.num;c.fillText(shown,numX,ny);
+      c.restore();
+
+      const sy=byy+bh+1*u;
+      c.fillStyle="#fffff4";c.fillRect(bx,sy,bw,y+h-3*u-sy);
+      const avail=bw-10*u;
+      let lines=[String(it.sub)];
+      let sf=Math.min(11.5*u,subH*.46);
+      c.font="600 "+sf+"px "+F9;
+      if(c.measureText(it.sub).width>avail){
+        const tokens=String(it.sub).split(" · ");
+        lines=[];let cur="";
+        tokens.forEach(tok=>{
+          const next=cur?cur+" · "+tok:tok;
+          if(cur&&c.measureText(next).width>avail){lines.push(cur);cur=tok;}else cur=next;
+        });
+        if(cur)lines.push(cur);
+      }
+      const mid=(sy+y+h-3*u)/2;
+      sf=Math.min(sf,(subH-3*u)/(lines.length*1.12));
+      lines.forEach((ln,j)=>t9(c,ln,bx+5*u,mid+(j-(lines.length-1)/2)*sf*1.12,sf,"#202020",600,"left",avail));
+      c.restore();
+    });
+
+    const countries=by.countries;
+    const a=clamp((p-.60)/.20);
+    if(a>0){
+      c.save();c.globalAlpha=a;
+      const x=4*u,y=top+gh+gapY+1*u,w=W-10*u,h=countryH-gapY-2*u;
+      c.fillStyle="#005959";c.fillRect(x+3*u,y+3*u,w,h);
+      bevel9(c,x,y,w,h,"#c0c0c0",false,u*1.3);
+      const tt=Math.min(20*u,h*.25);
+      const g=c.createLinearGradient(x,0,x+w,0);g.addColorStop(0,"#000080");g.addColorStop(1,"#1084d0");
+      c.fillStyle=g;c.fillRect(x+3*u,y+3*u,w-6*u,tt);
+      t9(c,"Countries",x+9*u,y+3*u+tt/2,13*u,"#fff",700);
+      const iy=y+6*u+tt,ih=y+h-3*u-iy;
+      c.fillStyle="#d8f4ff";c.fillRect(x+3*u,iy,w-6*u,ih);
+      spray10(c,x+w*.8,iy+ih/2,w*.2,ih*.5,"#ffffff",100,19,u);
+      t9(c,fmtNum(Math.round(countries.count*easeOut(a))),x+12*u,iy+ih/2,Math.min(46*u,ih*.78),"#000080",800);
+      const entries=String(countries.sub).split(" · ");
+      const left=x+48*u,right=x+w-ih-8*u;
+      const cols=4,rows=Math.ceil(entries.length/cols),cw2=(right-left)/cols;
+      const flagCols={
+        "Italy":["#009246","#ffffff","#ce2b37"],
+        "India":["#ff9933","#ffffff","#138808"],
+        "Nepal":["#dc143c","#003893"],
+        "Azerbaijan":["#00b5e2","#ef3340","#509e2f"],
+        "FR":["#0055a4","#ffffff","#ef4135"],
+        "DE":["#000000","#dd0000","#ffce00"],
+        "CH":["#da291c"]
+      };
+      entries.forEach((name,j)=>{
+        const col=j<4?j:j-4,row=j<4?0:1;
+        const xx=left+col*cw2,yy=iy+(row+.5)*ih/Math.max(1,rows);
+        const fw=Math.min(25*u,cw2-12*u),fh=Math.min(13*u,ih*.27);
+        const fx=xx+(cw2-fw)/2,fy=yy-fh*.95;
+        const fl=flagCols[name]||["#008080"];
+        c.save();
+        if(name==="Nepal"){
+          c.beginPath();c.moveTo(fx+fw*.3,fy);c.lineTo(fx+fw*.75,fy+fh*.5);c.lineTo(fx+fw*.48,fy+fh*.5);c.lineTo(fx+fw*.8,fy+fh);c.lineTo(fx+fw*.3,fy+fh);c.closePath();
+          c.fillStyle="#dc143c";c.fill();c.strokeStyle="#003893";c.lineWidth=u;c.stroke();
+        }else{
+          const vertical=["Italy","FR"].includes(name);
+          fl.forEach((f,k)=>{c.fillStyle=f;if(vertical)c.fillRect(fx+fw*k/fl.length,fy,fw/fl.length+.3,fh);else c.fillRect(fx,fy+fh*k/fl.length,fw,fh/fl.length+.3);});
+          if(name==="CH"){c.fillStyle="#fff";c.fillRect(fx+fw/2-1.5*u,fy+2*u,3*u,fh-4*u);c.fillRect(fx+fw/2-5*u,fy+fh/2-1.5*u,10*u,3*u);}
+          if(name==="India"){c.fillStyle="#000080";c.fillRect(fx+fw/2-u,fy+fh/2-u,2*u,2*u);}
+          if(name==="Azerbaijan"){c.fillStyle="#fff";c.fillRect(fx+fw*.45,fy+fh*.43,3*u,2*u);}
+          c.strokeStyle="#333";c.lineWidth=.8*u;c.strokeRect(fx,fy,fw,fh);
+        }
+        c.restore();
+        t9(c,name,xx+cw2/2,yy+fh*.55,Math.min(11*u,ih*.23),"#111",700,"center",cw2-3*u);
+      });
+      icon9(c,"globe",x+w-3*u-ih/2,iy+ih/2,ih*.94);
+      c.restore();
+    }
+
+    const f=clamp((p-.78)/.18),t=data.totals;
+    c.save();c.globalAlpha=f;
+    const fy=H-footer+3*u;
+    bevel9(c,4*u,fy,W-9*u,footer-6*u,"#c0c0c0",false,u);
+    t9(c,fmtNum(t.km)+" km · "+fmtNum(t.elev)+" m · "+fmtNum(t.hours)+" h · "+data.streak.days+"-day streak",W/2,fy+(footer-6*u)/2,12.5*u,"#000080",700,"center",W-22*u);
+    c.restore();
+    c.restore();
+  }
+
+  window.WrappedViz = { drawYearRing, drawMountain, drawSports, drawStream, drawRitual, drawRituals, drawTally, spritesReady, setup, text, dayOfYear, MONTHS, COL, fmtNum };
 })();
